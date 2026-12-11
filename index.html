@@ -100,7 +100,8 @@ tr.taken .s,tr.taken .b{opacity:.45}
 .stat{background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:8px 14px;min-width:110px}
 .stat b{display:block;font-size:1.3rem}
 .fin{width:100%;font-size:1.05rem;padding:12px;margin-top:6px}
-#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:10px;display:none}
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}.mo>div{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:14px;padding:18px;max-width:420px;width:100%}.mo input{width:100%;margin:10px 0;box-sizing:border-box}.bothrow{display:flex;align-items:center;gap:8px;margin-top:10px}.bothrow .vb{font-size:1.05rem;padding:6px 0}
+#toast{z-index:60;position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:10px;display:none}
 </style>
 </head>
 <body>
@@ -342,6 +343,17 @@ function renderCreate(){
  $("#mk").onclick=createPoll;
 }
 
+function showShare(id){
+ const u=location.href.split("#")[0]+"#p-"+id,old=document.getElementById("shm");if(old)old.remove();
+ const m=document.createElement("div");m.className="mo";m.id="shm";
+ m.innerHTML=`<div><h2 style="margin-top:0">Umfrage erstellt ✓</h2><div class="mu">Schick diesen Link an die Band:</div><input id="shu" readonly value="${esc(u)}"><div class="row" style="gap:8px"><button id="shc">🔗 Link kopieren</button><button class="sec" id="shw">WhatsApp</button><button class="sec" id="shx">Schliessen</button></div></div>`;
+ document.body.appendChild(m);
+ const inp=m.querySelector("#shu");inp.onfocus=()=>inp.select();
+ m.querySelector("#shc").onclick=()=>{const ok=()=>toast("Link kopiert"),fb=()=>{inp.select();try{document.execCommand("copy")?ok():toast("Bitte Link manuell kopieren")}catch(e){toast("Bitte Link manuell kopieren")}};(navigator.clipboard?navigator.clipboard.writeText(u).then(ok,fb):fb())};
+ m.querySelector("#shw").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent("Midi Waves Probenumfrage, bitte ausfüllen: "+u),"_blank");
+ m.querySelector("#shx").onclick=()=>m.remove();
+ m.onclick=e=>{if(e.target===m)m.remove()};
+}
 async function createPoll(){
  if(!draft.sel.length)return toast("Bitte Tage im Kalender wählen");
  if(draft.sel.some(x=>!x.f||!x.t||x.t<=x.f))return toast("Bitte gültige Zeiten eintragen (Ende nach Beginn)");
@@ -352,6 +364,7 @@ async function createPoll(){
   await db.collection("polls").doc(id).set({title:autoTitle(),slots,createdAt:Date.now(),closed:false,plan:[]});
   draft.sel=[];
   location.hash="p-"+id;
+  showShare(id);
  }catch(e){toast("Speichern nicht möglich")}
 }
 
@@ -400,7 +413,10 @@ function slotCard(poll,s){
  <div class="vbs">${[["y","✓"],["m","?"],["n","✕"]].map(([k,t])=>`<button class="vb ${k} ${a===k?"on":""}" ${dis} data-s="${s}" data-v="${k}">${t}</button>`).join("")}</div>
  ${who||`<div class="mu">Noch keine Antworten</div>`}${nb}</div>`;
 }
-const dayCard=(poll,d,sl)=>`<div class="dc"><h3>${dl(d,{weekday:"long",day:"numeric",month:"long"})}</h3><div class="slots">${sl.map(s=>slotCard(poll,s)).join("")}</div></div>`;
+const dayCard=(poll,d,sl)=>{
+ const cur=sl.map(s=>ans(poll.id,me,s)),dis=poll.closed?"disabled":"";
+ const both=sl.length>1?`<div class="bothrow"><span class="mu" style="white-space:nowrap">Beide Slots:</span>${[["y","✓"],["m","?"],["n","✕"]].map(([k,t])=>`<button class="vb ${k} ${cur.every(x=>x===k)?"on":""}" ${dis} data-bd="${d}" data-v="${k}">${t}</button>`).join("")}</div>`:"";
+ return `<div class="dc"><h3>${dl(d,{weekday:"long",day:"numeric",month:"long"})}</h3><div class="slots">${sl.map(s=>slotCard(poll,s)).join("")}</div>${both}</div>`};
 
 function renderPoll(app,poll){
  if(curId!==poll.id){curId=poll.id;selDay=null;view="cal";askFin=false;multi.clear();vAnchor=null;const f=poll.slots[0]||fmtD(new Date());calY=+f.slice(0,4);calM=+f.slice(5,7)-1}
@@ -459,6 +475,7 @@ const un=me?poll.slots.filter(x=>!ans(poll.id,me,x)).length:0;
  app.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>applyMulti(poll,b.dataset.mv));
  const mcl=$("#mclear");if(mcl)mcl.onclick=()=>{multi.clear();render()};
  app.querySelectorAll(".vb[data-s]").forEach(b=>b.onclick=()=>setAnswer(poll,b.dataset.s,b.dataset.v));
+ app.querySelectorAll(".vb[data-bd]").forEach(b=>b.onclick=()=>setBoth(poll,b.dataset.bd,b.dataset.v));
  app.querySelectorAll(".ni").forEach(e=>e.onchange=()=>setNote(poll,e.dataset.n,e.value));
  app.querySelectorAll("[data-nopen]").forEach(b=>b.onclick=()=>{const k=b.dataset.nopen;noteOpen.add(k);render();const el=[...document.querySelectorAll(".ni")].find(x=>x.dataset.n===k);if(el)el.focus()});
  app.querySelectorAll("[data-nsend]").forEach(b=>b.onclick=()=>sendNote(poll,b.dataset.nsend));
@@ -480,6 +497,13 @@ function setAnswer(poll,slot,val){
  if(poll.closed)return toast("Die Umfrage ist abgeschlossen");
  const a=Object.assign({},(votes[poll.id]||{})[me]||{});
  if(a[slot]===val)delete a[slot];else a[slot]=val;
+ votes[poll.id]=Object.assign({},votes[poll.id],{[me]:a});render();saveVote(poll);
+}
+function setBoth(poll,day,val){
+ if(!me)return toast("Wähle zuerst deinen Namen");
+ if(poll.closed)return toast("Die Umfrage ist abgeschlossen");
+ const sl=curByDay[day]||[],a=Object.assign({},(votes[poll.id]||{})[me]||{}),all=sl.every(x=>a[x]===val);
+ sl.forEach(x=>{if(all)delete a[x];else a[x]=val});
  votes[poll.id]=Object.assign({},votes[poll.id],{[me]:a});render();saveVote(poll);
 }
 function setNote(poll,slot,v){
