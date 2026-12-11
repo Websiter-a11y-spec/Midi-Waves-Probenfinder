@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Midi Waves Probenfinder</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f5fb;--card:#fff;--tx:#1c1b29;--mu:#6b6a80;--bd:#e2e0ee;--ac:#6d4aff;--act:#fff;--ok:#1f9d63;--okb:#dff5ea;--ma:#b7791f;--mab:#fdf0d5;--no:#c0392b;--nob:#fbe3df;--best:#6d4aff;--bestb:#e9e3ff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14131c;--card:#1d1c29;--tx:#eceaf8;--mu:#9a98b2;--bd:#2f2d42;--ac:#8d73ff;--act:#14131c;--ok:#4cd391;--okb:#16372a;--ma:#f0b84f;--mab:#3a2f14;--no:#ef7d70;--nob:#3b1f1c;--best:#a893ff;--bestb:#2b2450}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14131c;--card:#1d1c29;--tx:#eceaf8;--mu:#9a98b2;--bd:#2f2d42;--ac:#8d73ff;--act:#14131c;--ok:#4cd391;--okb:#16372a;--ma:#f0b84f;--mab:#3a2f14;--no:#ef7d70;--nob:#3b1f1c;--best:#a893ff;--bestb:#2b2450}
+:root{--cs:#1f9d63;--cy:#9b5de5;--cv:#e67e22}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--cs:#4cd391;--cy:#b794f6;--cv:#f0a050}}
+:root[data-theme="dark"]{--cs:#4cd391;--cy:#b794f6;--cv:#f0a050}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:0}h2{font-size:1.1rem;margin:0 0 8px}h3{font-size:1rem;margin:12px 0 6px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.logo{cursor:pointer}.logo small{display:block;color:var(--mu);font-size:.8rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+button,select,input{font:inherit;color:var(--tx)}
+button{background:var(--ac);color:var(--act);border:0;border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+button.sec{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+button.sec.on{background:var(--bestb);color:var(--best);border-color:var(--best)}
+button.sm{padding:4px 10px;font-size:.85rem}
+input,select{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;max-width:100%}
+label{display:block;font-size:.85rem;color:var(--mu);margin:10px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.pl{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}
+.pl:hover{border-color:var(--ac)}
+.mu{color:var(--mu);font-size:.9rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{padding:7px 8px;text-align:center;border-bottom:1px solid var(--bd);white-space:nowrap;font-size:.9rem}
+th{color:var(--mu);font-weight:600;font-size:.8rem}
+th:first-child,td:first-child{text-align:left}
+td.dim{opacity:.4}
+.s{font-weight:700}.s.y{color:var(--ok)}.s.m{color:var(--ma)}.s.n{color:var(--no)}.s.e{color:var(--mu)}
+.b{display:inline-block;padding:2px 8px;border-radius:8px;font-size:.8rem;font-weight:700}
+.b.best{background:var(--best);color:var(--act)}.b.ok{background:var(--okb);color:var(--ok)}.b.maybe{background:var(--mab);color:var(--ma)}.b.open,.b.bad{color:var(--mu)}
+.top{display:flex;gap:6px;flex-wrap:wrap}.top span{background:var(--bestb);color:var(--best);padding:4px 10px;border-radius:10px;font-size:.9rem;font-weight:600}
+.top span.mc{background:var(--bg);color:var(--mu);border:1px solid var(--bd)}.top span.mc.d{background:var(--okb);color:var(--ok);border-color:var(--ok)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:380px}
+.cw{text-align:center;font-size:.75rem;color:var(--mu)}
+.cd{background:var(--bg);color:var(--tx);border:1px solid var(--bd);padding:6px 0;font-weight:500;line-height:1.15;min-height:44px}
+.cd small{display:block;font-size:.9rem;font-weight:800;min-height:1em}
+.cd.on{background:var(--ac);color:var(--act);border-color:var(--ac);font-weight:700}
+.cd:disabled{opacity:.3;cursor:default}
+.cd.has{border-color:var(--ac);font-weight:700}
+.cd.y{background:var(--ok);color:var(--bg);border-color:var(--ok)}
+.cd.m{background:var(--ma);color:var(--bg);border-color:var(--ma)}
+.cd.n{background:var(--no);color:var(--bg);border-color:var(--no)}
+.cd.sel{outline:3px solid var(--ac);outline-offset:1px}
+.sl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.sl b{min-width:120px;font-size:.9rem}
+.dc{margin-top:12px}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.sc{border:1px solid var(--bd);border-radius:12px;padding:10px;background:var(--bg)}
+.sc .st{font-weight:700}
+.vbs{display:flex;gap:8px;margin:8px 0}
+.vb{flex:1;background:var(--card);color:var(--tx);border:1px solid var(--bd);font-size:1.3rem;padding:10px 0}
+.vb.y.on{background:var(--ok);color:var(--bg);border-color:var(--ok)}
+.vb.n.on{background:var(--no);color:var(--bg);border-color:var(--no)}
+.who{font-size:.9rem;margin-top:3px}
+.wm{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.wc{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px;max-width:360px;width:100%}
+.cal{user-select:none;-webkit-user-select:none}
+.cd.msel{outline:3px dashed var(--ac);outline-offset:1px}
+.multibar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;padding:10px;border:1px solid var(--ac);border-radius:12px;background:var(--bestb)}
+.vb.mv{flex:none;font-size:1rem;padding:10px 12px}
+.vb.mv.y{border-color:var(--ok);color:var(--ok)}.vb.mv.m{border-color:var(--ma);color:var(--ma)}.vb.mv.n{border-color:var(--no);color:var(--no)}
+.split{display:grid;grid-template-columns:minmax(0,380px) 1fr;gap:16px;align-items:start;margin-bottom:6px}
+.finbox{border:1px solid var(--bd);border-radius:12px;padding:12px;background:var(--bg)}
+@media (max-width:640px){.split{grid-template-columns:1fr}}
+.pn{width:100%;font-size:.9rem}
+.note{font-size:.85rem;color:var(--mu);margin-top:4px;white-space:normal}
+.ni{width:100%;margin-top:8px;font-size:.9rem}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%}
+.dots{display:flex;justify-content:center;gap:3px;min-height:10px;margin-top:4px}
+.lgs{display:flex;gap:12px;flex-wrap:wrap;flex:1}
+.lg{display:inline-flex;align-items:center;gap:6px;font-size:.9rem}
+.cd.planned{border-width:2px;font-weight:800}
+.cd.big{min-height:54px}
+tr.taken td{color:var(--mu)}
+tr.taken td:first-child{text-decoration:line-through}
+tr.taken .s,tr.taken .b{opacity:.45}
+.vb.m.on{background:var(--ma);color:var(--bg);border-color:var(--ma)}
+.warn{background:var(--mab);color:var(--ma);padding:8px 12px;border-radius:10px;margin-bottom:10px;font-size:.9rem}
+.info{background:var(--bestb);color:var(--best);padding:8px 12px;border-radius:10px;margin-bottom:10px;font-size:.9rem;font-weight:600}
+.pr{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--bd)}
+.pr:last-child{border-bottom:0}
+.pr .when{min-width:210px;font-weight:700}
+.tag{display:inline-block;font-size:.75rem;padding:2px 8px;border-radius:99px;background:var(--bestb);color:var(--best);font-weight:700}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.stat{background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:8px 14px;min-width:110px}
+.stat b{display:block;font-size:1.3rem}
+.fin{width:100%;font-size:1.05rem;padding:12px;margin-top:6px}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:10px;display:none}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="logo" id="home"><h1>🎹 Midi Waves Probenfinder</h1><small>Wenn chömmer probe?</small></div>
+ <span class="row"><button class="sec sm" id="who">👤 Wer bist du?</button><button class="sec sm" id="adm">🔒 Admin</button></span>
+</header>
+<div id="app" class="mu">Lade …</div>
+</main>
+<div id="whom"></div>
+<div id="toast"></div>
+<script>
+/* ===== HIER DEINE 3 WERTE EINTRAGEN ===== */
+const SB_URL="https://fvdzauxrsirwfpaaztgc.supabase.co/rest/v1/";   // Supabase: Project URL
+const SB_KEY="sb_publishable_m6fuwSG8s54N2c1W1h2DdQ_GP-crHiJ";      // Supabase: anon / publishable key
+const ADMIN_PIN="862453";                     // Dein Admin-Code (nur du)
+/* ======================================== */
+
+const LOCALDL={save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}};
+const SBH={apikey:SB_KEY,"Content-Type":"application/json"};
+const sbApi=(path,opt)=>fetch(SB_URL+"/rest/v1/"+path,Object.assign({headers:SBH},opt||{})).then(async r=>{
+ if(!r.ok)throw new Error("HTTP "+r.status);
+ const t=await r.text();return t?JSON.parse(t):null;
+});
+function makeDb(){
+ const ls=[];
+ const refresh=async()=>{
+  if(document.hidden)return;
+  for(const l of ls){
+   try{
+    const rows=await sbApi("docs?select=id,data&collection=eq."+l.c);
+    const j=JSON.stringify(rows);
+    if(j!==l.last){l.last=j;l.cb({docs:rows.map(r=>({id:r.id,data:()=>r.data}))})}
+   }catch(e){if(l.err)l.err(e)}
+  }
+ };
+ setInterval(refresh,4000);
+ document.addEventListener("visibilitychange",refresh);
+ return{collection:c=>({
+  onSnapshot(cb,err){ls.push({c,cb,err,last:null});refresh()},
+  doc:id=>({
+   async set(data){
+    await sbApi("docs?on_conflict=collection,id",{method:"POST",headers:Object.assign({},SBH,{Prefer:"resolution=merge-duplicates,return=minimal"}),body:JSON.stringify({collection:c,id,data})});
+    refresh();
+   },
+   async update(patch){
+    const r=await sbApi("docs?select=data&collection=eq."+c+"&id=eq."+encodeURIComponent(id));
+    await this.set(Object.assign({},(r&&r[0]&&r[0].data)||{},patch));
+   },
+   async delete(){
+    await sbApi("docs?collection=eq."+c+"&id=eq."+encodeURIComponent(id),{method:"DELETE"});
+    refresh();
+   }
+  })
+ })};
+}
+const MEMBERS=["Dave","Jan","Joaquín","Chobben"];
+const CATS={
+ "Setprobe":{req:MEMBERS,opt:[],desc:"Alle müssen können"},
+ "Synth-Session":{req:["Dave"],opt:["Jan"],desc:"Dave muss können, ideal ist Dave + Jan"},
+ "Vocals-Session":{req:MEMBERS.filter(m=>m!=="Joaquín"),opt:[],desc:"Alle ausser Joaquín"}
+};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let db=null,admin=false,polls=[],votes={},fin={},notes={},me="",ready=false,noteOpen=new Set(),pnOpen=new Set(),woOpen=new Set();
+let view="cal",selDay=null,curId=null,calY=0,calM=0,askFin=false,multi=new Set(),multiMode=false,multiPart="all",dragStart=null,dragMoved=false,whoShown=false,curByDay={},vAnchor=null,cAnchor=null,cDrag=null,cMoved=false,cMode=true,cRangeSet=null,cLast=null,autoGone=false;
+try{me=localStorage.getItem("mw-me")||""}catch(e){}
+if(!MEMBERS.includes(me))me="";
+
+function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2500)}
+const pad=n=>String(n).padStart(2,"0");
+const fmtD=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const dl=(d,o)=>new Date(d+"T12:00").toLocaleDateString("de-CH",o);
+const WD=["So","Mo","Di","Mi","Do","Fr","Sa"];
+const dfmt=(d,full)=>{const x=new Date(d+"T12:00");return WD[x.getDay()]+", "+pad(x.getDate())+"."+pad(x.getMonth()+1)+"."+(full?x.getFullYear():String(x.getFullYear()).slice(2))};
+const dshort=d=>dfmt(d,false);
+const times=s=>s.slice(11).replace("-","–");
+const mkey=m=>m.normalize("NFD").replace(/[^a-z0-9]/gi,"").toLowerCase();
+const SYM={y:"✓",m:"?",n:"✕"};
+const ans=(pid,m,s)=>((votes[pid]||{})[m]||{})[s]||"";
+const isFin=(pid,m)=>!!(fin[pid]&&fin[pid][m]);
+const THX=["Maschine!","Du bisches!","Sackstarch!","Scho gschafft!","Cooli Nudle!","Absolut bäumig!","Chef!","Und scho wieder gschafft!","Let’s go!"];
+let thx="";
+const thanks=()=>(thx=thx||THX[Math.floor(Math.random()*THX.length)])+" Merci für’s Usfülle :)";
+const relMembers=c=>{const k=CATS[c];return k?MEMBERS.filter(m=>k.req.includes(m)||k.opt.includes(m)):MEMBERS};
+const DEFWO={"Setprobe":"Bandraum","Vocals-Session":"Bandraum","Synth-Session":"Bei Thierry zuhause"};
+const WO_PRESETS=["Bandraum","Bei Thierry zuhause"];
+const DEFNOTE={"Setprobe":"Setprobe und Bandsitzung","Synth-Session":"Ableton Set überarbeite","Vocals-Session":"Backing Vocals ahluege"};
+const whereOf=x=>x.w!==undefined?x.w:(DEFWO[x.c]||"");
+const whereFull=x=>{const w=whereOf(x);return w==="Bandraum"?"Bandraum, Zürcherstrasse 322, Winterthur":w};
+const whoLabel=(pid,s,c)=>{const n=relMembers(c).filter(m=>["y","m"].includes(ans(pid,m,s)));return n.length===MEMBERS.length?"Alle":(n.join(", ")||"-")};
+const nk=s=>s.replace(/[^0-9a-z-]/gi,"_");
+const noteOf=(pid,m,s)=>(((notes[pid]||{})[m])||{})[nk(s)]||"";
+const notesHtml=(pid,s)=>MEMBERS.filter(m=>noteOf(pid,m,s)).map(m=>`<div class="note">💬 <b>${esc(m)}:</b> ${esc(noteOf(pid,m,s))}</div>`).join("");
+const part=s=>s.slice(11,16)<"17:00"?"Nachmittag":"Abend";
+const MON=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
+
+function evalSlot(catName,pid,slot){
+ const c=CATS[catName];
+ const r=c.req.map(m=>ans(pid,m,slot));
+ if(r.some(x=>x!=="y"&&x!=="m"))return{s:"bad",k:0};
+ if(r.includes("m"))return{s:"maybe",k:2};
+ const o=c.opt.filter(m=>ans(pid,m,slot)==="y").length;
+ return c.opt.length&&o===c.opt.length?{s:"best",k:4}:{s:"ok",k:3+(o?0.5:0)};
+}
+function evalDay(cn,pid,sl){
+ const ev=sl.map(s=>({p:part(s),e:evalSlot(cn,pid,s)}));
+ return{fit:ev.filter(x=>x.e.k>=3).map(x=>x.p),maybe:ev.filter(x=>x.e.k===2).map(x=>x.p),best:ev.some(x=>x.e.s==="best")};
+}
+function dayTxt(d){
+ const f=d.fit.join(" & "),m=d.maybe.join(" & ");
+ if(f)return{t:(d.best?"★ ":"")+f+(m?" (evtl. "+m+")":""),c:d.best?"best":"ok"};
+ if(m)return{t:"evtl. "+m,c:"maybe"};
+ return{t:"–",c:"bad"};
+}
+function groupDays(poll){
+ const byDay={};poll.slots.slice().sort().forEach(s=>(byDay[s.slice(0,10)]=byDay[s.slice(0,10)]||[]).push(s));
+ return{byDay,days:Object.keys(byDay).sort()};
+}
+
+function showWho(){
+ const m=$("#whom"),others=MEMBERS.filter(n=>n!==me);
+ m.innerHTML=`<div class="wm"><div class="wc"><h2>Wer bist du?</h2><p class="mu" style="margin-top:0">Wähle bitte deinen <b>eigenen</b> Namen. Deine Antworten werden darunter gespeichert.</p>${me?`<button class="fin" data-who="${esc(me)}" style="margin-bottom:12px">Ja, ich bin ${esc(me)}</button><p class="mu" style="margin:0 0 6px">Oder ich bin:</p>`:""}${others.map(n=>`<button class="${me?"sec ":""}fin" data-who="${esc(n)}" style="margin-bottom:8px">${esc(n)}</button>`).join("")}<button class="sec fin" data-who="">Nur anschauen</button></div></div>`;
+ m.querySelectorAll("[data-who]").forEach(b=>b.onclick=()=>{me=b.dataset.who;try{localStorage.setItem("mw-me",me)}catch(e){}m.innerHTML="";render()});
+}
+function bindGlobals(){
+ $("#who").onclick=showWho;
+ document.addEventListener("click",e=>{
+  if(aDay&&admin&&location.hash.startsWith("#a-")&&e.target.closest&&!e.target.closest(".cd,#adetail,#anav")){aDay=null;render()}
+ });
+ document.addEventListener("pointerup",()=>{
+  if(dragStart){const mv=dragMoved;dragStart=null;if(mv){render();setTimeout(()=>{dragMoved=false},80)}}
+  if(cDrag){const mv=cMoved;cDrag=null;if(mv&&cRangeSet){rangeSel([...cRangeSet],cMode);cAnchor=cLast;cRangeSet=null;renderCreate();setTimeout(()=>{cMoved=false},80)}}
+ });
+}
+function render(){
+ if(!ready)return;
+ if(!admin&&!location.hash&&!autoGone&&polls.length){
+  autoGone=true;
+  const bn=polls.slice().sort((a,b)=>b.createdAt-a.createdAt),o=bn.find(p=>!p.closed)||bn[0];
+  location.hash="p-"+o.id;return;
+ }
+ $("#who").textContent="👤 "+(me||"Wer bist du?");
+ const h=location.hash,id=h.slice(3);
+ const poll=(h.startsWith("#p-")||h.startsWith("#a-"))&&polls.find(p=>p.id===id);
+ const onPoll=!!poll&&!(h.startsWith("#a-")&&admin);
+ $("#who").style.display=onPoll?"":"none";
+ if(onPoll&&!whoShown){whoShown=true;showWho()}
+ const sy=window.scrollY,app=$("#app");
+ if(!poll)renderList(app);
+ else if(h.startsWith("#a-")&&admin)renderAdmin(app,poll);
+ else renderPoll(app,poll);
+ window.scrollTo(0,sy);
+}
+
+/* ---------- Liste + Erstellen ---------- */
+function renderList(app){
+ let h="";
+ if(admin)h+=`<div class="card" id="create"></div>`;
+ h+=`<h2>Umfragen</h2>`;
+ if(!polls.length)h+=`<p class="mu">Noch keine Umfragen.${admin?"":" Der Admin legt sie an."}</p>`;
+ polls.slice().sort((a,b)=>b.createdAt-a.createdAt).forEach(p=>{
+  const n=MEMBERS.filter(m=>isFin(p.id,m)).length;
+  h+=`<div class="card pl" data-id="${esc(p.id)}" data-closed="${p.closed?1:0}"><div><b>${esc(p.title)}</b> ${p.closed?`<span class="tag">abgeschlossen</span>`:""}${n===MEMBERS.length?` <span class="tag">alle fertig ✓</span>`:""}<br><span class="mu">${p.slots.length} Slots · ${n}/${MEMBERS.length} fertig${(p.plan||[]).length?` · ${p.plan.length} Proben geplant`:""}</span></div><span class="row" style="flex-wrap:nowrap">${admin?`<button class="sec sm" data-del="${esc(p.id)}" title="Umfrage löschen">🗑</button>`:""}<span>›</span></span></div>`;
+ });
+ app.innerHTML=h;
+ app.querySelectorAll(".pl").forEach(e=>e.onclick=()=>location.hash=(admin&&e.dataset.closed==="1"?"a-":"p-")+e.dataset.id);
+ app.querySelectorAll("[data-del]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();if(b.dataset.ask){const q=polls.find(x=>x.id===b.dataset.del);if(q)deletePoll(q)}else{b.dataset.ask=1;b.textContent="Wirklich löschen?"}});
+ if(admin)renderCreate();
+}
+
+let draft={sel:[],y:new Date().getFullYear(),m:new Date().getMonth()};
+function autoTitle(){
+ if(!draft.sel.length)return "Proben";
+ const ds=draft.sel.map(x=>x.d).sort(),a=ds[0],b=ds[ds.length-1];
+ const y=a.slice(0,4)!==b.slice(0,4),f=d=>MON[+d.slice(5,7)-1]+(y?" "+d.slice(2,4):"");
+ return a.slice(0,7)===b.slice(0,7)?"Proben "+f(a):"Proben "+f(a)+"–"+f(b);
+}
+const isWe=d=>[0,6].includes(new Date(d+"T12:00").getDay());
+const isSat=d=>new Date(d+"T12:00").getDay()===6;
+const aft=d=>({d,f:"13:00",t:isWe(d)?"17:30":"17:00"});
+const eve=d=>({d,f:"19:00",t:isSat(d)?"23:00":"22:00"});
+function defSlots(d){return isSat(d)?[aft(d),eve(d)]:[isWe(d)?aft(d):eve(d)]}
+const sortSel=()=>draft.sel.sort((a,b)=>a.d.localeCompare(b.d)||a.f.localeCompare(b.f));
+function monthGrid(y,m,cellFn){
+ const off=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate();
+ let g=["Mo","Di","Mi","Do","Fr","Sa","So"].map(w=>`<div class="cw">${w}</div>`).join("")+"<div></div>".repeat(off);
+ for(let i=1;i<=dim;i++)g+=cellFn(y+"-"+pad(m+1)+"-"+pad(i),i);
+ return `<div class="cal">${g}</div>`;
+}
+const monthName=(y,m)=>new Date(y,m,1).toLocaleDateString("de-CH",{month:"long",year:"numeric"});
+
+const daysBetween=(a,b)=>{const r=[],lo=a<b?a:b,hi=a<b?b:a;for(let d=new Date(lo+"T12:00");fmtD(d)<=hi;d.setDate(d.getDate()+1))r.push(fmtD(d));return r};
+function rangeSel(dates,add){
+ const today=fmtD(new Date());dates=dates.filter(d=>d>=today);
+ if(add){const have=new Set(draft.sel.map(x=>x.d));dates.forEach(d=>{if(!have.has(d))draft.sel.push(...defSlots(d))});sortSel()}
+ else draft.sel=draft.sel.filter(x=>!dates.includes(x.d));
+}
+function renderCreate(){
+ const box=$("#create");if(!box)return;
+ const today=fmtD(new Date()),on=new Set(draft.sel.map(x=>x.d));
+ let h=`<h2>Neue Umfrage</h2>
+ <label>Mögliche Tage im Kalender wählen <span style="font-weight:400">(antippen, ziehen oder Shift + Klick)</span></label>
+ <div class="row between" style="max-width:380px;margin-bottom:6px"><button class="sec sm" id="pm">‹</button><b>${esc(monthName(draft.y,draft.m))}</b><button class="sec sm" id="nm">›</button></div>
+ ${monthGrid(draft.y,draft.m,(d,i)=>`<button type="button" class="cd ${on.has(d)?"on":""}" data-d="${d}" ${d<today?"disabled":""}>${i}</button>`)}`;
+ if(draft.sel.length){
+  h+=`<label>Ausgewählte Termine (${draft.sel.length})</label>`;
+  draft.sel.forEach((x,i)=>{h+=`<div class="sl"><b>${dshort(x.d)}</b><input type="time" data-i="${i}" data-k="f" value="${x.f}"><span>–</span><input type="time" data-i="${i}" data-k="t" value="${x.t}"><button class="sec sm" data-add="${i}" title="Weiteren Slot am selben Tag">+</button><button class="sec sm" data-rm="${i}">✕</button></div>`});
+ }
+ if(draft.sel.length)h+=`<p class="mu" style="margin:12px 0 0">Titel: <b>${esc(autoTitle())}</b></p>`;
+ h+=`<p style="margin:12px 0 0"><button id="mk">Umfrage erstellen</button></p>`;
+ box.innerHTML=h;
+ $("#pm").onclick=()=>{draft.m--;if(draft.m<0){draft.m=11;draft.y--}renderCreate()};
+ $("#nm").onclick=()=>{draft.m++;if(draft.m>11){draft.m=0;draft.y++}renderCreate()};
+ box.querySelectorAll(".cd[data-d]").forEach(b=>{
+  b.onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button===0&&!e.shiftKey){cDrag=b.dataset.d;cMoved=false;cMode=!on.has(cDrag)}};
+  b.onpointerenter=e=>{
+   if(!cDrag||!(e.buttons&1)||(b.dataset.d===cDrag&&!cMoved))return;
+   cMoved=true;cLast=b.dataset.d;cRangeSet=new Set(daysBetween(cDrag,cLast));
+   box.querySelectorAll(".cd[data-d]").forEach(c=>c.classList.toggle("msel",cRangeSet.has(c.dataset.d)&&!c.disabled));
+  };
+  b.onclick=e=>{
+   if(cMoved){cMoved=false;return}
+   const d=b.dataset.d;
+   if(e.shiftKey&&cAnchor)rangeSel(daysBetween(cAnchor,d),!on.has(d));
+   else if(on.has(d))draft.sel=draft.sel.filter(x=>x.d!==d);
+   else{draft.sel.push(...defSlots(d));sortSel()}
+   cAnchor=d;renderCreate();
+  };
+ });
+ box.querySelectorAll("input[type=time]").forEach(e=>e.onchange=()=>{draft.sel[+e.dataset.i][e.dataset.k]=e.value});
+ box.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{
+  const x=draft.sel[+b.dataset.add],same=draft.sel.filter(z=>z.d===x.d);
+  const hasA=same.some(z=>z.f<"17:00"),hasE=same.some(z=>z.f>="17:00");
+  draft.sel.push(!hasA?aft(x.d):!hasE?eve(x.d):Object.assign({},x));sortSel();renderCreate();
+ });
+ box.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{draft.sel.splice(+b.dataset.rm,1);renderCreate()});
+ $("#mk").onclick=createPoll;
+}
+
+async function createPoll(){
+ if(!draft.sel.length)return toast("Bitte Tage im Kalender wählen");
+ if(draft.sel.some(x=>!x.f||!x.t||x.t<=x.f))return toast("Bitte gültige Zeiten eintragen (Ende nach Beginn)");
+ const slots=draft.sel.map(x=>x.d+" "+x.f+"-"+x.t);
+ if(slots.length>200)return toast("Maximal 200 Termine");
+ const id=Date.now().toString(36);
+ try{
+  await db.collection("polls").doc(id).set({title:autoTitle(),slots,createdAt:Date.now(),closed:false,plan:[]});
+  draft.sel=[];
+  location.hash="p-"+id;
+ }catch(e){toast("Speichern nicht möglich")}
+}
+
+/* ---------- gemeinsame Bausteine ---------- */
+const statusChips=pid=>`<div class="top">${MEMBERS.map(m=>{const d=isFin(pid,m);return `<span class="mc ${d?"d":""}">${esc(m)} ${d?"✓ fertig":"… offen"}</span>`}).join("")}</div>`;
+function whoText(pid,s,c){const rel=c?relMembers(c):MEMBERS,ys=rel.filter(m=>["y","m"].includes(ans(pid,m,s)));if(ys.length===MEMBERS.length&&ys.every(m=>ans(pid,m,s)==="y"))return "Alle";return ys.map(m=>esc(m)+" <span class='s "+ans(pid,m,s)+"'>"+SYM[ans(pid,m,s)]+"</span>").join(" · ")||"–"}
+const pnBlock=x=>pnOpen.has(x.s)?`<div class="row" style="flex-wrap:nowrap;gap:6px"><input class="pn" maxlength="200" data-pn="${esc(x.s)}" value="${esc(x.n||"")}" placeholder="z.B. neue Songs proben" style="flex:1;min-width:0"><button class="sm" data-pnsend="${esc(x.s)}" title="Notiz speichern" style="font-size:1.1rem">➤</button></div>`:x.n?`<div class="note">📝 ${esc(x.n)} <button class="sec sm" data-pnopen="${esc(x.s)}" title="Bearbeiten">✎</button></div>`:`<button class="sec sm" data-pnopen="${esc(x.s)}">📝 Notiz hinzufügen</button>`;
+const woBlock=x=>{
+ const w=whereOf(x);
+ if(woOpen.has(x.s))return `<span class="row" style="flex-wrap:nowrap;gap:6px;flex:1"><input class="wo" data-wo="${esc(x.s)}" maxlength="60" value="${esc(WO_PRESETS.includes(w)?"":w)}" placeholder="Ort eingeben" style="flex:1;min-width:0"><button class="sm" data-wosend="${esc(x.s)}" title="Ort speichern" style="font-size:1.1rem">➤</button></span>`;
+ const opts=WO_PRESETS.slice();if(w&&!opts.includes(w))opts.push(w);
+ return `<select class="wos" data-wos="${esc(x.s)}">${opts.map(o=>`<option ${o===w?"selected":""}>${esc(o)}</option>`).join("")}<option value="__other">Anderer Ort …</option></select>`;
+};
+function planCard(poll,editable){
+ const plan=poll.plan||[];
+ let h=`<div class="card"><div class="row between" style="margin-bottom:8px"><h2 style="margin:0">Geplante Proben</h2>${plan.length&&!admin?`<span class="row"><button class="sec sm" id="ics">📅 Kalender (.ics)</button><button class="sec sm" id="pdf">PDF herunterladen</button></span>`:""}</div>`;
+ if(!plan.length)return h+`<p class="mu" style="margin:0">${editable?"Noch keine Proben gewählt. Wähle unten bei den Möglichkeiten die Termine aus, die stattfinden sollen.":"Noch keine Proben festgelegt."}</p></div>`;
+ plan.forEach(x=>{
+  h+=`<div class="pr"><div class="when">${dshort(x.s.slice(0,10))}<br><span class="mu">${part(x.s)} · ${times(x.s)}</span></div>${catTag(x.c)}<span class="mu" style="flex:1">${whoText(poll.id,x.s,x.c)}${notesHtml(poll.id,x.s)}</span>${editable?`<button class="sec sm" data-unplan="${esc(x.s)}">Entfernen</button><div style="flex-basis:100%" class="row">📍 ${woBlock(x)}</div><div style="flex-basis:100%">${pnBlock(x)}</div>`:`<div class="note" style="flex-basis:100%">${whereFull(x)?"📍 "+esc(whereFull(x)):""}${x.n?"<br>📝 "+esc(x.n):""}</div>`}</div>`;
+ });
+ return h+`</div>`;
+}
+const overviewTable=(poll,days,byDay)=>{
+ let h=`<div class="card"><h2>Alle Antworten</h2><div class="scroll"><table><thead><tr><th>Tag</th>${MEMBERS.map(m=>`<th>${esc(m)}</th>`).join("")}${Object.keys(CATS).map(c=>`<th style="color:var(${CATC[c]})">● ${esc(c.split("-")[0])}</th>`).join("")}</tr></thead><tbody>`;
+ days.forEach(d=>{
+  const sl=byDay[d];
+  h+=`<tr><td>${dshort(d)}</td>`+MEMBERS.map(m=>`<td>`+sl.map(s=>{const a=ans(poll.id,m,s);return `<span class="s ${a||"e"}">${sl.length>1?part(s)[0]:""}${SYM[a]||"–"}</span>`}).join(" ")+`</td>`).join("")
+   +Object.keys(CATS).map(c=>{const t=dayTxt(evalDay(c,poll.id,sl));return `<td><span class="b ${t.c}">${esc(t.t)}</span></td>`}).join("")+`</tr>`;
+ });
+ return h+`</tbody></table></div><p class="mu" style="margin:8px 0 0">N = Nachmittag, A = Abend</p></div>`;
+};
+
+/* ---------- Abstimmen ---------- */
+function slotCard(poll,s){
+ const a=ans(poll.id,me,s),dis=poll.closed?"disabled":"";
+ const row=(k,t)=>{const g=MEMBERS.filter(m=>ans(poll.id,m,s)===k).map(esc).join(", ");return g?`<div class="who"><span class="s ${k}">${SYM[k]}</span> ${t}: ${g}</div>`:""};
+ const who=row("y","kann")+row("m","vielleicht")+row("n","kann nicht");
+ const mine=me?noteOf(poll.id,me,s):"";
+ let nb="";
+ if(poll.closed)nb=notesHtml(poll.id,s);
+ else{
+  nb=MEMBERS.filter(m=>m!==me&&noteOf(poll.id,m,s)).map(m=>`<div class="note">💬 <b>${esc(m)}:</b> ${esc(noteOf(poll.id,m,s))}</div>`).join("");
+  if(me)nb+=noteOpen.has(s)?`<div class="row" style="flex-wrap:nowrap;margin-top:8px;gap:6px"><input class="ni" maxlength="200" data-n="${esc(s)}" value="${esc(mine)}" placeholder="z.B. erst ab 20:00" style="flex:1;min-width:0;margin:0"><button class="sm" data-nsend="${esc(s)}" title="Kommentar speichern" style="font-size:1.1rem">➤</button></div>`:mine?`<div class="note">💬 <b>Ich:</b> ${esc(mine)} <button class="sec sm" data-nopen="${esc(s)}" title="Bearbeiten">✎</button></div>`:`<div style="margin-top:8px"><button class="sec sm" data-nopen="${esc(s)}">💬 Kommentar</button></div>`;
+ }
+ return `<div class="sc"><div class="st">${part(s)}</div><div class="mu">${times(s)}</div>
+ <div class="vbs">${[["y","✓"],["m","?"],["n","✕"]].map(([k,t])=>`<button class="vb ${k} ${a===k?"on":""}" ${dis} data-s="${s}" data-v="${k}">${t}</button>`).join("")}</div>
+ ${who||`<div class="mu">Noch keine Antworten</div>`}${nb}</div>`;
+}
+const dayCard=(poll,d,sl)=>`<div class="dc"><h3>${dl(d,{weekday:"long",day:"numeric",month:"long"})}</h3><div class="slots">${sl.map(s=>slotCard(poll,s)).join("")}</div></div>`;
+
+function renderPoll(app,poll){
+ if(curId!==poll.id){curId=poll.id;selDay=null;view="cal";askFin=false;multi.clear();vAnchor=null;const f=poll.slots[0]||fmtD(new Date());calY=+f.slice(0,4);calM=+f.slice(5,7)-1}
+ const {byDay,days}=groupDays(poll);curByDay=byDay;
+ const iFin=me&&isFin(poll.id,me);
+ let h=`<div class="row between" style="margin-bottom:12px"><button class="sec sm" id="back">‹ Alle Umfragen</button>${admin?`<span class="row"><button class="sec sm" id="copy">🔗 Link kopieren</button><button class="sec sm" id="toadmin">Auswertung & Planung ›</button>${(poll.plan||[]).length?`<button class="sm" id="pdf">📄 PDF exportieren</button><button class="sm" id="ics">📅 Kalender (.ics)</button>`:""}<button class="sec sm" id="close">${poll.closed?"Wieder öffnen":"Umfrage abschliessen"}</button></span>`:""}</div>`;
+ h+=`<div class="card"><h2>${esc(poll.title)}</h2>${poll.closed?`<div class="info">Diese Umfrage ist abgeschlossen.</div>`:""}${statusChips(poll.id)}</div>`;
+ if((poll.plan||[]).length)h+=planCard(poll,false);
+ h+=`<div class="card"><div class="row between" style="margin-bottom:10px"><h2 style="margin:0">Deine Antworten</h2>
+ <span class="row"><button class="sec sm ${view==="cal"?"on":""}" data-view="cal">Kalender</button><button class="sec sm ${view==="list"?"on":""}" data-view="list">Liste</button></span></div>
+ <div class="row" style="margin-bottom:8px"><label style="margin:0;color:var(--tx)">Ich bin</label><select id="me"><option value="">– wählen –</option>${MEMBERS.map(m=>`<option ${m===me?"selected":""}>${esc(m)}</option>`).join("")}</select></div>`;
+ if(!me)h+=`<div class="warn">Wähle deinen Namen, um abzustimmen.</div>`;
+ h+=`<p class="mu" style="margin:0 0 8px">✓ kann · ? vielleicht · ✕ kann nicht</p>`;
+const un=me?poll.slots.filter(x=>!ans(poll.id,me,x)).length:0;
+ let box="";
+ if(me&&!poll.closed){
+  box=`<div class="finbox"><b>Fertig?</b><p class="mu" style="margin:4px 0 8px">Erst drücken, wenn du die <b>ganze Umfrage</b> ausgefüllt hast, nicht nur einen Tag.</p>`
+   +(iFin?`<div class="info">${esc(thanks())}</div><button class="sec fin" id="fin">Antworten wieder ändern</button>`
+    :askFin&&un?`<div class="warn">Bei ${un} von ${poll.slots.length} Slots hast du noch nichts angewählt. Sollen diese als „kann nicht“ (✕) markiert werden?</div><button class="fin" id="finx">Ja, als ✕ markieren und abschicken</button><button class="sec fin" id="finn">Nein, leer lassen und abschicken</button><button class="sec fin" id="finb">Zurück zum Ausfüllen</button>`
+    :`<button class="fin" id="fin">✓ Umfrage abschicken</button>`)+`</div>`;
+ }
+ if(view==="cal"){
+  h+=`<div class="split"><div><div class="row" style="margin-bottom:8px"><button class="sec sm ${multiMode?"on":""}" id="mmode">▦ Mehrere Tage wählen</button><span class="mu">${multiMode?"Tage antippen":"oder ziehen / Shift + Klick"}</span></div><div class="row between" style="max-width:380px;margin-bottom:6px"><button class="sec sm" id="pm">‹</button><b>${esc(monthName(calY,calM))}</b><button class="sec sm" id="nm">›</button></div>`;
+  h+=monthGrid(calY,calM,(d,i)=>{
+   const sl=byDay[d];if(!sl)return `<button class="cd" disabled>${i}<small></small></button>`;
+   const a=sl.map(s=>ans(poll.id,me,s));
+   const same=a.every(x=>x===a[0]);const c=same?a[0]:"";
+   const col={y:"--ok",m:"--ma",n:"--no"};
+   const bg=same?"":`background:linear-gradient(135deg,${a.map((x,k)=>(x?`color-mix(in srgb,var(${col[x]}) 65%,var(--card))`:"var(--bg)")+" "+(k*100/a.length)+"% "+((k+1)*100/a.length)+"%").join(",")});`;
+   return `<button class="cd has ${c} ${selDay===d?"sel":""} ${multi.has(d)?"msel":""}" ${bg?`style="${bg}"`:""} data-d="${d}">${i}<small>${a.every(x=>!x)?"":a.map(x=>SYM[x]||"·").join(" ")}</small></button>`;
+  });
+  h+=`</div>${box}</div>`;
+  const mbar=`<div class="multibar"><b>${multi.size} Tage gewählt</b><select id="mpart"><option value="all" ${multiPart==="all"?"selected":""}>Alle Slots</option><option value="Nachmittag" ${multiPart==="Nachmittag"?"selected":""}>Nur Nachmittag</option><option value="Abend" ${multiPart==="Abend"?"selected":""}>Nur Abend</option></select>${[["y","✓ kann"],["m","? vielleicht"],["n","✕ kann nicht"]].map(([k,t])=>`<button class="vb mv ${k}" data-mv="${k}">${t}</button>`).join("")}<button class="sec sm" id="mclear">Auswahl aufheben</button></div>`;
+  h+=multi.size?mbar:(selDay&&byDay[selDay]?dayCard(poll,selDay,byDay[selDay]):`<p class="mu">Tippe auf einen markierten Tag, um zu antworten.</p>`);
+ }else h+=box+days.map(d=>dayCard(poll,d,byDay[d])).join("");
+ h+=`</div>`;
+ app.innerHTML=h;
+ $("#back").onclick=()=>location.hash="";
+ $("#me").onchange=e=>{me=e.target.value;try{localStorage.setItem("mw-me",me)}catch(x){}render()};
+ const cp=$("#copy");if(cp)cp.onclick=()=>{const u=location.href.split("#")[0]+"#p-"+poll.id;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast("Link kopiert")).catch(()=>toast(u))};
+ const ta=$("#toadmin");if(ta){ta.onclick=()=>location.hash="a-"+poll.id;$("#close").onclick=()=>setClosed(poll,!poll.closed)}
+ app.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;render()});
+ const pm=$("#pm");if(pm){pm.onclick=()=>{calM--;if(calM<0){calM=11;calY--}render()};$("#nm").onclick=()=>{calM++;if(calM>11){calM=0;calY++}render()}}
+ app.querySelectorAll(".cd[data-d]").forEach(b=>{
+  b.onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button===0){dragStart=b.dataset.d;dragMoved=false}};
+  b.onpointerenter=e=>{
+   if(!dragStart||!(e.buttons&1)||b.dataset.d===dragStart&&!dragMoved)return;
+   dragMoved=true;const lo=dragStart<b.dataset.d?dragStart:b.dataset.d,hi=dragStart<b.dataset.d?b.dataset.d:dragStart;
+   multi=new Set(Object.keys(curByDay).filter(x=>x>=lo&&x<=hi));selDay=null;
+   document.querySelectorAll(".cd[data-d]").forEach(c=>c.classList.toggle("msel",multi.has(c.dataset.d)));
+  };
+  b.onclick=e=>{if(dragMoved){dragMoved=false;return}const d=b.dataset.d;if(e.shiftKey&&vAnchor&&curByDay[vAnchor]){const lo=vAnchor<d?vAnchor:d,hi=vAnchor<d?d:vAnchor;multi=new Set(Object.keys(curByDay).filter(x=>x>=lo&&x<=hi));selDay=null}else if(multiMode){multi.has(d)?multi.delete(d):multi.add(d);selDay=null}else{multi.clear();selDay=d}vAnchor=d;render()};
+ });
+ const mm=$("#mmode");if(mm)mm.onclick=()=>{multiMode=!multiMode;if(!multiMode)multi.clear();render()};
+ const mp=$("#mpart");if(mp)mp.onchange=()=>{multiPart=mp.value};
+ app.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>applyMulti(poll,b.dataset.mv));
+ const mcl=$("#mclear");if(mcl)mcl.onclick=()=>{multi.clear();render()};
+ app.querySelectorAll(".vb[data-s]").forEach(b=>b.onclick=()=>setAnswer(poll,b.dataset.s,b.dataset.v));
+ app.querySelectorAll(".ni").forEach(e=>e.onchange=()=>setNote(poll,e.dataset.n,e.value));
+ app.querySelectorAll("[data-nopen]").forEach(b=>b.onclick=()=>{const k=b.dataset.nopen;noteOpen.add(k);render();const el=[...document.querySelectorAll(".ni")].find(x=>x.dataset.n===k);if(el)el.focus()});
+ app.querySelectorAll("[data-nsend]").forEach(b=>b.onclick=()=>sendNote(poll,b.dataset.nsend));
+ app.querySelectorAll(".ni").forEach(e=>e.onkeydown=ev=>{if(ev.key==="Enter")sendNote(poll,e.dataset.n)});
+ const pb=$("#pdf");if(pb)pb.onclick=()=>exportPdf(poll);
+ const ib=$("#ics");if(ib)ib.onclick=()=>exportIcs(poll);
+ const f=$("#fin");if(f)f.onclick=()=>{if(!iFin&&un){askFin=true;render()}else toggleFin(poll)};
+ const fx=$("#finx");if(fx)fx.onclick=()=>{markEmptyNo(poll);askFin=false;toggleFin(poll)};
+ const fnn=$("#finn");if(fnn)fnn.onclick=()=>{askFin=false;toggleFin(poll)};
+ const fb=$("#finb");if(fb)fb.onclick=()=>{askFin=false;render()};
+}
+
+async function saveVote(poll){
+ try{await db.collection("votes").doc(poll.id+"__"+mkey(me)).set({pollId:poll.id,member:me,answers:(votes[poll.id]||{})[me]||{},done:isFin(poll.id,me),notes:(notes[poll.id]||{})[me]||{}})}
+ catch(e){toast("Speichern nicht möglich (Zugriff?)")}
+}
+function setAnswer(poll,slot,val){
+ if(!me)return toast("Wähle zuerst deinen Namen");
+ if(poll.closed)return toast("Die Umfrage ist abgeschlossen");
+ const a=Object.assign({},(votes[poll.id]||{})[me]||{});
+ if(a[slot]===val)delete a[slot];else a[slot]=val;
+ votes[poll.id]=Object.assign({},votes[poll.id],{[me]:a});render();saveVote(poll);
+}
+function setNote(poll,slot,v){
+ if(!me||poll.closed)return;
+ v=v.trim().slice(0,200);
+ const cur=Object.assign({},(notes[poll.id]||{})[me]||{});
+ if(v)cur[nk(slot)]=v;else delete cur[nk(slot)];
+ notes[poll.id]=Object.assign({},notes[poll.id],{[me]:cur});saveVote(poll);
+}
+function applyMulti(poll,val){
+ if(!me)return toast("Wähle zuerst deinen Namen");
+ if(poll.closed)return toast("Die Umfrage ist abgeschlossen");
+ const a=Object.assign({},(votes[poll.id]||{})[me]||{});
+ [...multi].forEach(d=>(curByDay[d]||[]).forEach(x=>{if(multiPart==="all"||part(x)===multiPart)a[x]=val}));
+ votes[poll.id]=Object.assign({},votes[poll.id],{[me]:a});
+ multi.clear();render();saveVote(poll);
+}
+function markEmptyNo(poll){
+ const a=Object.assign({},(votes[poll.id]||{})[me]||{});
+ poll.slots.forEach(x=>{if(!a[x])a[x]="n"});
+ votes[poll.id]=Object.assign({},votes[poll.id],{[me]:a});
+}
+function sendNote(poll,slot){
+ const el=[...document.querySelectorAll(".ni")].find(x=>x.dataset.n===slot);
+ setNote(poll,slot,el?el.value:"");noteOpen.delete(slot);render();
+}
+function toggleFin(poll){
+ if(!isFin(poll.id,me))thx="";
+ fin[poll.id]=Object.assign({},fin[poll.id],{[me]:!isFin(poll.id,me)});render();saveVote(poll);
+}
+
+/* ---------- Auswertung & Planung (Admin) ---------- */
+const PDFC={"Setprobe":[31,157,99],"Synth-Session":[155,93,229],"Vocals-Session":[230,126,34]};
+const lat=t=>String(t).replace(/[^\x20-\xFF]/g,"").replace(/\s+/g," ").trim();
+const icsEsc=t=>String(t).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");
+const icsFold=l=>{let o="";while(l.length>72){o+=l.slice(0,72)+"\r\n ";l=l.slice(72)}return o+l};
+async function exportIcs(poll){
+ const plan=poll.plan||[];
+ if(!plan.length)return toast("Noch keine Proben geplant");
+ const dlp=LOCALDL;
+ if(!dlp)return toast("Export ist hier nicht verfügbar");
+ const ds=d=>d.replace(/-/g,""),tt=t=>t.replace(":","")+"00";
+ const stamp=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+ const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Midi Waves//Probenfinder//DE","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+ plan.slice().sort((a,b)=>a.s.localeCompare(b.s)).forEach(x=>{
+  const d=x.s.slice(0,10),desc=["Wer: "+whoLabel(poll.id,x.s,x.c),x.n||""].filter(Boolean).join("\n");
+  L.push("BEGIN:VEVENT","UID:"+poll.id+"-"+nk(x.s)+"@midiwaves","DTSTAMP:"+stamp,"DTSTART:"+ds(d)+"T"+tt(x.s.slice(11,16)),"DTEND:"+ds(d)+"T"+tt(x.s.slice(17,22)),"SUMMARY:"+icsEsc(x.c));
+  if(whereFull(x))L.push("LOCATION:"+icsEsc(whereFull(x)));
+  L.push("DESCRIPTION:"+icsEsc(desc),"END:VEVENT");
+ });
+ L.push("END:VCALENDAR");
+ try{await dlp.save({filename:planTitle(plan)+".ics",data:new Blob([L.map(icsFold).join("\r\n")+"\r\n"],{type:"text/calendar"})})}
+ catch(e){if(!e||e.code!=="declined")toast("Kalender-Datei konnte nicht gespeichert werden")}
+}
+const MONF=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+function planTitle(plan,full){
+ const ds=plan.map(x=>x.s.slice(0,10)).sort(),a=ds[0],b=ds[ds.length-1];
+ const y=a.slice(0,4)!==b.slice(0,4);
+ const f=d=>full?MONF[+d.slice(5,7)-1]+(y?" "+d.slice(0,4):""):MON[+d.slice(5,7)-1]+(y?" "+d.slice(2,4):"");
+ const sep=full?" - ":"-";
+ return (full?"Midi Waves":"MW")+" Probeplan "+(a.slice(0,7)===b.slice(0,7)?f(a):f(a)+sep+f(b));
+}
+async function exportPdf(poll){
+ const plan=(poll.plan||[]).slice().sort((a,b)=>a.s.localeCompare(b.s));
+ if(!plan.length)return toast("Noch keine Proben geplant");
+ const J=window.jspdf&&window.jspdf.jsPDF,dlp=LOCALDL;
+ if(!J||!dlp)return toast("PDF-Export ist hier nicht verfügbar");
+ const doc=new J({unit:"mm",format:"a4"}),M=15,W=180,pid=poll.id;
+ const ttl=planTitle(plan),ttlDoc=planTitle(plan,true);doc.setProperties({title:ttlDoc});
+ doc.setFont("helvetica","bold");doc.setFontSize(20);doc.setTextColor(0);doc.text(ttlDoc,M,22);
+ doc.setFont("helvetica","normal");doc.setFontSize(10);doc.setTextColor(110);
+ doc.text("Stand: "+new Date().toLocaleDateString("de-CH"),M,29);
+ const Y0=37,YMAX=283;
+ const entry=(x,k)=>{
+  const c=PDFC[x.c]||[100,100,100];
+  const dateT=lat(dfmt(x.s.slice(0,10),true)),timeT=lat(part(x.s)+", "+times(x.s).replace("–","-"));
+  const rel=relMembers(x.c),wh=whereFull(x)?lat("Wo: "+whereFull(x)):"";
+  doc.setFont("helvetica","normal");doc.setFontSize(10*k);
+  const dab=doc.splitTextToSize(lat("Wer: "+whoLabel(pid,x.s,x.c)),W-12);
+  doc.setFont("helvetica","bold");
+  const al=x.n?doc.splitTextToSize(lat(x.n),W-12):[];
+  doc.setFont("helvetica","normal");doc.setFontSize(9*k);
+  const cm=[];rel.forEach(m=>{const t=noteOf(pid,m,x.s);if(t)doc.splitTextToSize(lat(m+": "+t),W-12).forEach(l=>cm.push(l))});
+  const lay=(d,y)=>{
+   let t=7*k;
+   if(d){doc.setFont("helvetica","bold");doc.setFontSize(12*k);doc.setTextColor(0);doc.text(dateT,M+6,y+t);doc.text(timeT,M+W-4,y+t,{align:"right"})}
+   t+=6*k;
+   if(d){doc.setFont("helvetica","bold");doc.setFontSize(10*k);doc.setTextColor(c[0],c[1],c[2]);doc.text(lat(x.c),M+6,y+t)}
+   t+=5.5*k;
+   if(al.length){if(d){doc.setFont("helvetica","bold");doc.setFontSize(10*k);doc.setTextColor(0)}al.forEach(l=>{if(d)doc.text(l,M+6,y+t);t+=4.8*k});t+=1.2*k}
+   if(d){doc.setFont("helvetica","normal");doc.setFontSize(10*k);doc.setTextColor(0)}
+   if(wh){if(d)doc.text(wh,M+6,y+t);t+=4.8*k}
+   dab.forEach(l=>{if(d)doc.text(l,M+6,y+t);t+=4.8*k});
+   if(cm.length){t+=1.5*k;if(d){doc.setFont("helvetica","normal");doc.setFontSize(9*k);doc.setTextColor(100)}cm.forEach(l=>{if(d)doc.text(l,M+6,y+t);t+=4.3*k})}
+   return t+1*k;
+  };
+  const h=lay(false,0);
+  return{h,draw:y=>{doc.setFillColor(246,245,250);doc.roundedRect(M,y,W,h,2,2,"F");doc.setFillColor(c[0],c[1],c[2]);doc.rect(M,y,2.2,h,"F");lay(true,y)}};
+ };
+ const build=k=>plan.map(x=>entry(x,k)),total=(es,k)=>es.reduce((a,e)=>a+e.h+4*k,0);
+ let k=1,es=build(k);
+ while(total(es,k)>YMAX-Y0&&k>0.5){k=Math.round((k-0.05)*100)/100;es=build(k)}
+ let y=Y0;
+ es.forEach(e=>{if(y+e.h>YMAX){doc.addPage();y=20}e.draw(y);y+=e.h+4*k});
+ const n=doc.getNumberOfPages();
+ for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(150);doc.text("Erstellt mit dem Midi Waves Probenfinder",M,290);if(n>1)doc.text(i+" / "+n,M+W,290,{align:"right"})}
+ try{await dlp.save({filename:ttl+".pdf",data:doc.output("blob")})}
+ catch(e){if(!e||e.code!=="declined")toast("PDF konnte nicht gespeichert werden")}
+}
+async function deletePoll(poll){
+ try{
+  await db.collection("polls").doc(poll.id).delete();
+  for(const m of MEMBERS){try{await db.collection("votes").doc(poll.id+"__"+mkey(m)).delete()}catch(e){}}
+  location.hash="";
+ }catch(e){toast("Löschen nicht möglich")}
+}
+async function setClosed(poll,v){
+ poll.closed=v;
+ try{await db.collection("polls").doc(poll.id).update({closed:v})}catch(e){toast("Speichern nicht möglich")}
+ if(v)location.hash="a-"+poll.id;else render();
+}
+function sendPlanNote(poll,s){
+ const el=[...document.querySelectorAll(".pn")].find(x=>x.dataset.pn===s);
+ setPlanNote(poll,s,el?el.value:"");pnOpen.delete(s);render();
+}
+async function setPlanWo(poll,s,v){
+ poll.plan=(poll.plan||[]).map(x=>x.s===s?Object.assign({},x,{w:v.trim().slice(0,60)}):x);
+ try{await db.collection("polls").doc(poll.id).update({plan:poll.plan})}catch(e){toast("Speichern nicht möglich")}
+}
+function sendPlanWo(poll,s){
+ const el=[...document.querySelectorAll(".wo")].find(x=>x.dataset.wo===s),x=(poll.plan||[]).find(y=>y.s===s);
+ setPlanWo(poll,s,(el&&el.value.trim())||DEFWO[x?x.c:""]||"");woOpen.delete(s);render();
+}
+async function setPlanNote(poll,s,v){
+ poll.plan=(poll.plan||[]).map(x=>x.s===s?Object.assign({},x,{n:v.trim().slice(0,200)}):x);
+ try{await db.collection("polls").doc(poll.id).update({plan:poll.plan})}catch(e){toast("Speichern nicht möglich")}
+}
+async function togglePlan(poll,s,c){
+ const plan=(poll.plan||[]).slice(),i=plan.findIndex(x=>x.s===s);
+ if(i>=0&&plan[i].c===c)plan.splice(i,1);
+ else if(i>=0){const o=plan[i];plan[i]={s,c,n:(!o.n||Object.values(DEFNOTE).includes(o.n))?(DEFNOTE[c]||""):o.n,w:(!o.w||Object.values(DEFWO).includes(o.w))?(DEFWO[c]||""):o.w}}
+ else plan.push({s,c,n:DEFNOTE[c]||"",w:DEFWO[c]||""});
+ plan.sort((a,b)=>a.s.localeCompare(b.s));
+ poll.plan=plan;render();
+ try{await db.collection("polls").doc(poll.id).update({plan})}catch(e){toast("Speichern nicht möglich")}
+}
+
+const CATC={"Setprobe":"--cs","Synth-Session":"--cy","Vocals-Session":"--cv"};
+const catTag=c=>`<span class="tag" style="background:var(${CATC[c]||"--best"});color:var(--bg)">${esc(c)}</span>`;
+const dotSt=(c,k)=>k?`background:var(${CATC[c]})`:`border:2px solid var(${CATC[c]})`;
+let aY=0,aM=0,aDay=null,aId=null;
+function adminCal(poll,byDay,plan){
+ const pd={};plan.forEach(x=>(pd[x.s.slice(0,10)]=pd[x.s.slice(0,10)]||[]).push(x.c));
+ let h=`<div class="card"><h2>Kalender-Übersicht</h2><div class="lgs" style="margin-bottom:10px">${Object.keys(CATS).map(c=>`<span class="lg"><i class="dot" style="${dotSt(c,1)}"></i>${esc(c)}</span>`).join("")}</div>
+ <p class="mu" style="margin:0 0 10px">Ausgefüllter Punkt = passt, Ring = evtl. (Fragezeichen). Ein gefärbter Tag ist als Probe geplant (in der Farbe der Kategorie, bei zwei Kategorien geteilt).</p>
+ <div id="anav" class="row between" style="max-width:420px;margin-bottom:6px"><button class="sec sm" id="apm">‹</button><b>${esc(monthName(aY,aM))}</b><button class="sec sm" id="anm">›</button></div>`;
+ h+=monthGrid(aY,aM,(d,i)=>{
+  const sl=byDay[d];if(!sl)return `<button class="cd big" disabled>${i}</button>`;
+  const dots=Object.keys(CATS).map(c=>{const x=evalDay(c,poll.id,sl);if(!x.fit.length&&!x.maybe.length)return "";return `<i class="dot" style="${dotSt(c,x.fit.length)}"></i>`}).join("");
+  const pc=[...new Set(pd[d]||[])],tint=c=>`color-mix(in srgb,var(${CATC[c]}) 55%,var(--card))`;
+  const bg=pc.length===1?`background:${tint(pc[0])};border-color:var(${CATC[pc[0]]});`:pc.length>1?`background:linear-gradient(135deg,${pc.map((c,k)=>tint(c)+" "+(k*100/pc.length)+"% "+((k+1)*100/pc.length)+"%").join(",")});`:"";
+  return `<button class="cd big has ${aDay===d?"sel":""} ${pc.length?"planned":""}" style="${bg}" data-ad="${d}">${i}<span class="dots">${pc.length?"":dots}</span></button>`;
+ });
+ h+=`<div id="adetail">`;
+ if(aDay&&byDay[aDay]){
+  h+=`<h3>${dl(aDay,{weekday:"long",day:"numeric",month:"long"})}</h3><p class="mu" style="margin:0">Kategorie antippen = Slot als Probe planen, nochmal antippen = entfernen.</p>`+byDay[aDay].map(s=>{
+   const pl=plan.find(x=>x.s===s);
+   const btns=Object.keys(CATS).map(c=>{const e=evalSlot(c,poll.id,s),on=pl&&pl.c===c;
+    const st=on?`background:var(${CATC[c]});color:var(--bg);border:2px solid var(${CATC[c]})`:`background:transparent;color:var(--tx);border:2px solid var(${CATC[c]});${e.k<2?"opacity:.4":""}`;
+    return `<button class="sm" style="${st}" data-plan="${esc(s)}" data-c="${esc(c)}">${on?"✓ ":""}${esc(c)}${e.s==="best"?" ★":e.k===2?" (evtl.)":e.k<2?" (passt nicht)":""}</button>`}).join("");
+   const grp=(k,t)=>{const g=MEMBERS.filter(m=>ans(poll.id,m,s)===k).map(esc).join(", ");return g?`<div class="who"><span class="s ${k||"e"}">${SYM[k]||"–"}</span> ${t}: ${g}</div>`:""};
+   const wh=grp("y","kann")+grp("m","vielleicht")+grp("n","kann nicht")+grp("","nichts angewählt");
+   return `<div class="pr"><div class="when" style="min-width:150px">${part(s)}<br><span class="mu">${times(s)}</span>${notesHtml(poll.id,s)}</div><div class="lgs">${btns}</div><div style="flex-basis:100%">${wh}</div></div>`}).join("");
+ }else h+=`<p class="mu">Tippe auf einen Tag, um dort Proben zu planen.</p>`;
+ return h+`</div></div>`;
+}
+
+function renderAdmin(app,poll){
+ const {byDay,days}=groupDays(poll);
+ if(aId!==poll.id){aId=poll.id;aDay=null;const f=poll.slots.slice().sort()[0]||fmtD(new Date());aY=+f.slice(0,4);aM=+f.slice(5,7)-1}
+ const nFin=MEMBERS.filter(m=>isFin(poll.id,m)).length;
+ const plan=poll.plan||[];
+ let h=`<div class="row between" style="margin-bottom:12px"><span class="row"><button class="sec sm" id="back">‹ Alle Umfragen</button><button class="sec sm" id="topoll">Zur Abstimmung</button></span>
+ <span class="row">${plan.length?`<button class="sm" id="pdf">📄 PDF exportieren</button><button class="sm" id="ics">📅 Kalender (.ics)</button>`:""}<button class="${poll.closed?"sec sm":"sm"}" id="close">${poll.closed?"Umfrage wieder öffnen":"Umfrage abschliessen"}</button><button class="sec sm" id="del" style="color:var(--no);border-color:var(--no)">🗑 Löschen</button></span></div>`;
+ h+=`<div class="card"><div class="row between"><h2 style="margin:0">Auswertung · ${esc(poll.title)}</h2><span class="tag">${poll.closed?"abgeschlossen":"läuft noch"}</span></div>
+ <div class="stats"><div class="stat"><b>${poll.slots.length}</b><span class="mu">Slots</span></div><div class="stat"><b>${nFin}/${MEMBERS.length}</b><span class="mu">fertig</span></div><div class="stat"><b>${plan.length}</b><span class="mu">Proben geplant</span></div></div>${statusChips(poll.id)}${nFin===MEMBERS.length?`<div class="info" style="margin-top:10px">🎉 Alle ${MEMBERS.length} haben ausgefüllt!</div>`:""}</div>`;
+ h+=planCard(poll,true);
+ Object.keys(CATS).forEach(cn=>{
+  const c=CATS[cn],rows=[];
+  days.forEach(d=>byDay[d].forEach(s=>{const e=evalSlot(cn,poll.id,s);if(e.k>=2)rows.push({s,e})}));
+  rows.sort((a,b)=>b.e.k-a.e.k||a.s.localeCompare(b.s));
+  h+=`<div class="card" style="border-left:5px solid var(${CATC[cn]})"><h2><i class="dot" style="background:var(${CATC[cn]})"></i> ${esc(cn)}</h2><p class="mu" style="margin:0 0 8px">${esc(c.desc)} · ${rows.length} Möglichkeit${rows.length===1?"":"en"}</p>`;
+  if(!rows.length){h+=`<p class="mu" style="margin:0">Kein passender Termin.</p></div>`;return}
+  h+=`<div class="scroll"><table><thead><tr><th>Termin</th>${MEMBERS.map(m=>`<th>${esc(m)}</th>`).join("")}<th>Status</th><th></th></tr></thead><tbody>`;
+  rows.forEach(({s,e})=>{
+   const p=plan.find(x=>x.s===s),mine=p&&p.c===cn;
+   h+=`<tr class="${p&&!mine?"taken":""}"><td><b>${dshort(s.slice(0,10))}</b><br><span class="mu">${part(s)} · ${times(s)}</span>${notesHtml(poll.id,s)}</td>`
+    +MEMBERS.map(m=>{const a=ans(poll.id,m,s),rel=c.req.includes(m)||c.opt.includes(m);return `<td class="${rel?"":"dim"}"><span class="s ${a||"e"}">${SYM[a]||"–"}</span></td>`}).join("")
+    +`<td><span class="b ${e.s}">${e.s==="best"?"★ Ideal":e.s==="ok"?"✓ Passt":"? Evtl."}</span></td>`
+    +`<td><button class="${mine?"":"sec"} sm" data-plan="${esc(s)}" data-c="${esc(cn)}">${mine?"✓ Geplant":p?"Stattdessen":"Planen"}</button>${p&&!mine?`<br><span class="mu">Belegt:</span> ${catTag(p.c)}`:""}</td></tr>`;
+  });
+  h+=`</tbody></table></div></div>`;
+ });
+ h+=overviewTable(poll,days,byDay);
+ h+=adminCal(poll,byDay,plan);
+ app.innerHTML=h;
+ $("#back").onclick=()=>location.hash="";
+ $("#topoll").onclick=()=>location.hash="p-"+poll.id;
+ $("#close").onclick=()=>setClosed(poll,!poll.closed);
+ const pb=$("#pdf");if(pb)pb.onclick=()=>exportPdf(poll);
+ const ib=$("#ics");if(ib)ib.onclick=()=>exportIcs(poll);
+ app.querySelectorAll(".pn").forEach(e=>{e.onchange=()=>setPlanNote(poll,e.dataset.pn,e.value);e.onkeydown=ev=>{if(ev.key==="Enter")sendPlanNote(poll,e.dataset.pn)}});
+ app.querySelectorAll("[data-pnopen]").forEach(b=>b.onclick=()=>{const k=b.dataset.pnopen;pnOpen.add(k);render();const el=[...document.querySelectorAll(".pn")].find(x=>x.dataset.pn===k);if(el)el.focus()});
+ app.querySelectorAll("[data-pnsend]").forEach(b=>b.onclick=()=>sendPlanNote(poll,b.dataset.pnsend));
+ app.querySelectorAll(".wos").forEach(sel=>sel.onchange=()=>{const k=sel.dataset.wos;if(sel.value==="__other"){woOpen.add(k);render();const el=[...document.querySelectorAll(".wo")].find(x=>x.dataset.wo===k);if(el)el.focus()}else{setPlanWo(poll,k,sel.value);render()}});
+ app.querySelectorAll("[data-wosend]").forEach(b=>b.onclick=()=>sendPlanWo(poll,b.dataset.wosend));
+ app.querySelectorAll(".wo").forEach(e=>e.onkeydown=ev=>{if(ev.key==="Enter")sendPlanWo(poll,e.dataset.wo)});
+ $("#apm").onclick=()=>{aM--;if(aM<0){aM=11;aY--}render()};
+ $("#anm").onclick=()=>{aM++;if(aM>11){aM=0;aY++}render()};
+ app.querySelectorAll(".cd[data-ad]").forEach(b=>b.onclick=()=>{aDay=b.dataset.ad;render()});
+ app.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>togglePlan(poll,b.dataset.plan,b.dataset.c));
+ app.querySelectorAll("[data-unplan]").forEach(b=>b.onclick=()=>{const x=plan.find(y=>y.s===b.dataset.unplan);if(x)togglePlan(poll,x.s,x.c)});
+ const del=$("#del");
+ del.onclick=()=>{if(del.dataset.ask)deletePoll(poll);else{del.dataset.ask=1;del.textContent="Wirklich löschen? Nochmal tippen"}};
+}
+
+async function init(){
+ $("#home").onclick=()=>location.hash="";
+ window.addEventListener("hashchange",render);
+ try{admin=localStorage.getItem("mw-admin")===ADMIN_PIN}catch(e){}
+ const adm=$("#adm");
+ const adminBtn=()=>{adm.textContent=admin?"🔓 Admin (abmelden)":"🔒 Admin"};
+ adminBtn();
+ adm.onclick=()=>{
+  if(admin){admin=false;try{localStorage.removeItem("mw-admin")}catch(e){}}
+  else{const c=window.prompt("Admin-Code:");if(c===null)return;if(c===ADMIN_PIN){admin=true;try{localStorage.setItem("mw-admin",c)}catch(e){}}else{toast("Falscher Code");return}}
+  adminBtn();render();
+ };
+ if(SB_URL.includes("DEIN-PROJEKT")){$("#app").textContent="Noch nicht eingerichtet: Bitte oben in der Datei index.html SB_URL, SB_KEY und ADMIN_PIN eintragen.";return}
+ const timer=setTimeout(()=>{if(!ready)$("#app").textContent="Konnte keine Daten laden. Prüfe SB_URL und SB_KEY und ob das SQL ausgeführt wurde."},10000);
+ db=makeDb();
+ db.collection("polls").onSnapshot(s=>{polls=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(p=>p.slots);ready=true;clearTimeout(timer);render()},()=>{});
+ db.collection("votes").onSnapshot(s=>{
+  const nv={},nf={},nn={};
+  s.docs.forEach(d=>{const x=d.data();if(!x||!x.pollId)return;(nv[x.pollId]=nv[x.pollId]||{})[x.member]=x.answers||{};(nf[x.pollId]=nf[x.pollId]||{})[x.member]=!!x.done;(nn[x.pollId]=nn[x.pollId]||{})[x.member]=x.notes||{}});
+  votes=nv;fin=nf;notes=nn;render();
+ },()=>{});
+}
+bindGlobals();
+init();
+</script>
+</body>
+</html>
