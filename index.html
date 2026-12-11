@@ -99,7 +99,7 @@ tr.taken .s,tr.taken .b{opacity:.45}
 .stats{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
 .stat{background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:8px 14px;min-width:110px}
 .stat b{display:block;font-size:1.3rem}
-.fin{width:100%;font-size:1.05rem;padding:12px;margin-top:6px}
+.fin{display:block;width:auto;min-width:240px;max-width:100%;font-size:1rem;padding:9px 22px;margin:8px auto 0}
 .mo{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}.mo>div{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:14px;padding:18px;max-width:420px;width:100%}.mo input{width:100%;margin:10px 0;box-sizing:border-box}.bothrow{display:flex;align-items:center;gap:8px;margin-top:10px}.bothrow .vb{font-size:1.05rem;padding:6px 0}
 #toast{z-index:60;position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:10px;display:none}
 </style>
@@ -308,12 +308,11 @@ function renderCreate(){
  <label>Mögliche Tage im Kalender wählen <span style="font-weight:400">(antippen, ziehen oder Shift + Klick)</span></label>
  <div class="row between" style="max-width:380px;margin-bottom:6px"><button class="sec sm" id="pm">‹</button><b>${esc(monthName(draft.y,draft.m))}</b><button class="sec sm" id="nm">›</button></div>
  ${monthGrid(draft.y,draft.m,(d,i)=>`<button type="button" class="cd ${on.has(d)?"on":""}" data-d="${d}" ${d<today?"disabled":""}>${i}</button>`)}`;
+ h+=`<div style="margin:12px 0 0">${draft.sel.length?`<p class="mu" style="margin:0 0 8px">Titel: <b>${esc(autoTitle())}</b></p>`:""}<button id="mk">Umfrage erstellen</button></div>`;
  if(draft.sel.length){
   h+=`<label>Ausgewählte Termine (${draft.sel.length})</label>`;
   draft.sel.forEach((x,i)=>{h+=`<div class="sl"><b>${dshort(x.d)}</b><input type="time" data-i="${i}" data-k="f" value="${x.f}"><span>–</span><input type="time" data-i="${i}" data-k="t" value="${x.t}"><button class="sec sm" data-add="${i}" title="Weiteren Slot am selben Tag">+</button><button class="sec sm" data-rm="${i}">✕</button></div>`});
  }
- if(draft.sel.length)h+=`<p class="mu" style="margin:12px 0 0">Titel: <b>${esc(autoTitle())}</b></p>`;
- h+=`<p style="margin:12px 0 0"><button id="mk">Umfrage erstellen</button></p>`;
  box.innerHTML=h;
  $("#pm").onclick=()=>{draft.m--;if(draft.m<0){draft.m=11;draft.y--}renderCreate()};
  $("#nm").onclick=()=>{draft.m++;if(draft.m>11){draft.m=0;draft.y++}renderCreate()};
@@ -439,7 +438,7 @@ const un=me?poll.slots.filter(x=>!ans(poll.id,me,x)).length:0;
     :`<button class="fin" id="fin">✓ Umfrage abschicken</button>`)+`</div>`;
  }
  if(view==="cal"){
-  h+=`<div class="split"><div><div class="row" style="margin-bottom:8px"><button class="sec sm ${multiMode?"on":""}" id="mmode">▦ Mehrere Tage wählen</button><span class="mu">${multiMode?"Tage antippen":"oder ziehen / Shift + Klick"}</span></div><div class="row between" style="max-width:380px;margin-bottom:6px"><button class="sec sm" id="pm">‹</button><b>${esc(monthName(calY,calM))}</b><button class="sec sm" id="nm">›</button></div>`;
+  h+=`<div class="split"><div><div class="row" style="margin-bottom:8px"><button class="sec sm ${multiMode?"on":""}" id="mmode">▦ Mehrere Tage wählen</button><span class="mu">${multiMode?"Tage antippen":"oder ziehen / Shift + Klick / Strg + Klick"}</span></div><div class="row between" style="max-width:380px;margin-bottom:6px"><button class="sec sm" id="pm">‹</button><b>${esc(monthName(calY,calM))}</b><button class="sec sm" id="nm">›</button></div>`;
   h+=monthGrid(calY,calM,(d,i)=>{
    const sl=byDay[d];if(!sl)return `<button class="cd" disabled>${i}<small></small></button>`;
    const a=sl.map(s=>ans(poll.id,me,s));
@@ -468,7 +467,7 @@ const un=me?poll.slots.filter(x=>!ans(poll.id,me,x)).length:0;
    multi=new Set(Object.keys(curByDay).filter(x=>x>=lo&&x<=hi));selDay=null;
    document.querySelectorAll(".cd[data-d]").forEach(c=>c.classList.toggle("msel",multi.has(c.dataset.d)));
   };
-  b.onclick=e=>{if(dragMoved){dragMoved=false;return}const d=b.dataset.d;if(e.shiftKey&&vAnchor&&curByDay[vAnchor]){const lo=vAnchor<d?vAnchor:d,hi=vAnchor<d?d:vAnchor;multi=new Set(Object.keys(curByDay).filter(x=>x>=lo&&x<=hi));selDay=null}else if(multiMode){multi.has(d)?multi.delete(d):multi.add(d);selDay=null}else{multi.clear();selDay=d}vAnchor=d;render()};
+  b.onclick=e=>{if(dragMoved){dragMoved=false;return}const d=b.dataset.d;if(e.shiftKey&&vAnchor&&curByDay[vAnchor]){const lo=vAnchor<d?vAnchor:d,hi=vAnchor<d?d:vAnchor;multi=new Set(Object.keys(curByDay).filter(x=>x>=lo&&x<=hi));selDay=null}else if(e.ctrlKey||e.metaKey){if(selDay&&!multi.size)multi.add(selDay);multi.has(d)?multi.delete(d):multi.add(d);selDay=null}else if(multiMode){multi.has(d)?multi.delete(d):multi.add(d);selDay=null}else{multi.clear();selDay=d}vAnchor=d;render()};
  });
  const mm=$("#mmode");if(mm)mm.onclick=()=>{multiMode=!multiMode;if(!multiMode)multi.clear();render()};
  const mp=$("#mpart");if(mp)mp.onchange=()=>{multiPart=mp.value};
