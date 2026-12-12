@@ -168,7 +168,7 @@ const CATS={
 };
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let gnDraft={};
+let gnDraft={},gnOpen={};
 let db=null,admin=false,polls=[],votes={},fin={},notes={},me="",ready=false,noteOpen=new Set(),pnOpen=new Set(),woOpen=new Set();
 let view="cal",selDay=null,curId=null,calY=0,calM=0,askFin=false,multi=new Set(),multiMode=false,multiPart="all",dragStart=null,dragMoved=false,whoShown=false,curByDay={},vAnchor=null,cAnchor=null,cDrag=null,cMoved=false,cMode=true,cRangeSet=null,cLast=null,autoGone=false;
 try{me=localStorage.getItem("mw-me")||""}catch(e){}
@@ -438,7 +438,9 @@ const un=me?poll.slots.filter(x=>!ans(poll.id,me,x)).length:0;
  let box="";
  if(me&&!poll.closed){
   const gv=gnDraft[poll.id]!==undefined?gnDraft[poll.id]:genOf(poll.id,me);
-  box=`<div class="finbox"><div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--bd)"><b>💬 Kommentar zur ganzen Umfrage</b><div class="mu" style="margin:2px 0 6px">Für alles, was nicht zu einem einzelnen Tag passt.</div><textarea id="gn" maxlength="500" rows="3" style="width:100%" placeholder="z.B. Februar kann ich noch nicht sagen, Arbeitsplan fehlt noch. Oder: unter der Woche nur bis 18:00.">${esc(gv)}</textarea><div style="margin-top:6px"><button class="sec sm" id="gnsave">Kommentar speichern</button></div></div><b>Fertig?</b><p class="mu" style="margin:4px 0 8px">Erst drücken, wenn du die <b>ganze Umfrage</b> ausgefüllt hast, nicht nur einen Tag.</p>`
+  const gsave=genOf(poll.id,me);
+  const gbox=gnOpen[poll.id]?`<div style="margin-bottom:10px"><textarea id="gn" maxlength="500" rows="2" style="width:100%" placeholder="z.B. Februar noch unklar (Arbeitsplan fehlt) · unter der Woche nur bis 18:00">${esc(gv)}</textarea><div class="row" style="margin-top:6px"><button class="sm" id="gnsave">Speichern</button><button class="sec sm" id="gnclose">Schliessen</button></div></div>`:`<div class="row" style="margin-bottom:10px;flex-wrap:nowrap"><button class="sec sm" id="gnopen" style="white-space:nowrap">💬 ${gsave?"Kommentar ändern":"Kommentar zur ganzen Umfrage"}</button>${gsave?`<span class="mu" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${esc(gsave)}</span>`:""}</div>`;
+  box=`<div class="finbox">${gbox}<b>Fertig?</b><p class="mu" style="margin:4px 0 8px">Erst drücken, wenn du die <b>ganze Umfrage</b> ausgefüllt hast, nicht nur einen Tag.</p>`
    +(iFin?`<div class="info">${esc(thanks())}</div><button class="sec fin" id="fin">Antworten wieder ändern</button>`
     :askFin&&un?`<div class="warn">Bei ${un} von ${poll.slots.length} Slots hast du noch nichts angewählt. Sollen diese als „kann nicht“ (✕) markiert werden?</div><button class="fin" id="finx">Ja, als ✕ markieren und abschicken</button><button class="sec fin" id="finn">Nein, leer lassen und abschicken</button><button class="sec fin" id="finb">Zurück zum Ausfüllen</button>`
     :`<button class="fin" id="fin">✓ Umfrage abschicken</button>`)+`</div>`;
@@ -461,7 +463,8 @@ const un=me?poll.slots.filter(x=>!ans(poll.id,me,x)).length:0;
  app.innerHTML=h;
  $("#back").onclick=()=>location.hash="";
  $("#me").onchange=e=>{me=e.target.value;try{localStorage.setItem("mw-me",me)}catch(x){}render()};
- const gn=$("#gn");if(gn){gn.oninput=()=>{gnDraft[poll.id]=gn.value};gn.onchange=()=>{setGen(poll,gn.value);delete gnDraft[poll.id]};$("#gnsave").onclick=()=>{setGen(poll,gn.value);delete gnDraft[poll.id];toast("Kommentar gespeichert")}}
+ const gn=$("#gn");if(gn){gn.oninput=()=>{gnDraft[poll.id]=gn.value};gn.onchange=()=>{setGen(poll,gn.value);delete gnDraft[poll.id]};$("#gnsave").onclick=()=>{setGen(poll,gn.value);delete gnDraft[poll.id];gnOpen[poll.id]=false;toast("Kommentar gespeichert");render()};$("#gnclose").onclick=()=>{gnOpen[poll.id]=false;delete gnDraft[poll.id];render()}}
+ const go=$("#gnopen");if(go)go.onclick=()=>{gnOpen[poll.id]=true;render();const e=$("#gn");if(e)e.focus()}
  const cp=$("#copy");if(cp)cp.onclick=()=>{const u=location.href.split("#")[0]+"#p-"+poll.id;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast("Link kopiert")).catch(()=>toast(u))};
  const ta=$("#toadmin");if(ta){ta.onclick=()=>location.hash="a-"+poll.id;$("#close").onclick=()=>setClosed(poll,!poll.closed)}
  app.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;render()});
