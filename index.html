@@ -195,7 +195,7 @@ const WO_PRESETS=["Bandraum","Bei Thierry zuhause"];
 const DEFNOTE={"Setprobe":"Setprobe und Bandsitzung","Synth-Session":"Ableton Set überarbeite","Vocals-Session":"Backing Vocals ahluege"};
 const whereOf=x=>x.w!==undefined?x.w:(DEFWO[x.c]||"");
 const whereFull=x=>{const w=whereOf(x);return w==="Bandraum"?"Bandraum, Zürcherstrasse 322, Winterthur":w};
-const whoLabel=(pid,s,c)=>{const n=relMembers(c).filter(m=>["y","f","m"].includes(ans(pid,m,s)));return n.length===MEMBERS.length&&n.every(m=>ans(pid,m,s)==="y")?"Alle":(n.map(m=>ans(pid,m,s)==="f"?m+" (falls erforderlich)":m).join(", ")||"-")};
+const whoLabel=(pid,s,c)=>{const n=relMembers(c).filter(m=>["y","f","m"].includes(ans(pid,m,s)));return n.length===MEMBERS.length?"Alle":(n.join(", ")||"-")};
 const genOf=(pid,m)=>(((notes[pid]||{})[m])||{})._gen||"";
 const genCard=poll=>{const l=MEMBERS.filter(m=>genOf(poll.id,m));return l.length?`<div class="card"><h2>💬 Kommentare zur ganzen Umfrage</h2>${l.map(m=>`<div class="note" style="white-space:pre-wrap"><b>${esc(m)}:</b> ${esc(genOf(poll.id,m))}</div>`).join("")}</div>`:""};
 const nk=s=>s.replace(/[^0-9a-z-]/gi,"_");
