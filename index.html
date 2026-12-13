@@ -211,7 +211,7 @@ function evalSlot(catName,pid,slot){
  const oa=c.opt.map(A),can=oa.filter(x=>x==="y"||x==="f").length,poss=oa.filter(x=>x==="m").length;
  if(c.min&&can+poss<c.min)return{s:"bad",k:0};
  if(r.includes("m")||(c.min&&can<c.min))return{s:"maybe",k:2};
- const miss=c.opt.filter(m=>!["y","f","m"].includes(A(m)));
+ const miss=[...c.req,...c.opt].filter(m=>A(m)==="y"||A(m)==="f");
  if(r.includes("f"))return{s:"ok",k:2.9,soft:true,miss};
  const o=oa.filter(x=>x==="y").length;
  return c.opt.length&&o===c.opt.length?{s:"best",k:4}:{s:"ok",k:3+(c.opt.length?0.9*o/c.opt.length:0),miss};
@@ -684,10 +684,10 @@ function adminCal(poll,byDay,plan){
  <p class="mu" style="margin:0 0 10px;${aPlanOnly?"display:none":""}">Ausgefüllter Punkt = passt, Ring = evtl. (Fragezeichen). Ein gefärbter Tag ist als Probe geplant (in der Farbe der Kategorie, bei zwei Kategorien geteilt).</p>
  <div id="anav" class="row between" style="max-width:420px;margin-bottom:6px"><button class="sec sm" id="apm">‹</button><b>${esc(monthName(aY,aM))}</b><button class="sec sm" id="anm">›</button></div>`;
  h+=monthGrid(aY,aM,(d,i)=>{
-  const sl=byDay[d];if(!sl)return `<button class="cd big" disabled ${aPlanOnly?`style="border-color:transparent;background:transparent"`:""}>${i}</button>`;
+  const sl=byDay[d];if(!sl)return `<button class="cd big" disabled ${aPlanOnly?`style="border-color:transparent;background:transparent;opacity:1;color:var(--tx)"`:""}>${i}</button>`;
   const dots=aPlanOnly?"":Object.keys(CATS).map(c=>{const x=evalDay(c,poll.id,sl);if(!x.fit.length&&!x.maybe.length)return "";return `<i class="dot" style="${dotSt(c,x.fit.length)}"></i>`}).join("");
   const pc=[...new Set(pd[d]||[])],tint=c=>`color-mix(in srgb,var(${CATC[c]}) 55%,var(--card))`;
-  const bg=!pc.length&&aPlanOnly?"background:transparent;border-color:transparent;":pc.length===1?`background:${tint(pc[0])};border-color:var(${CATC[pc[0]]});`:pc.length>1?`background:linear-gradient(135deg,${pc.map((c,k)=>tint(c)+" "+(k*100/pc.length)+"% "+((k+1)*100/pc.length)+"%").join(",")});`:"";
+  const bg=!pc.length&&aPlanOnly?"background:transparent;border-color:transparent;font-weight:500;":pc.length===1?`background:${tint(pc[0])};border-color:var(${CATC[pc[0]]});`:pc.length>1?`background:linear-gradient(135deg,${pc.map((c,k)=>tint(c)+" "+(k*100/pc.length)+"% "+((k+1)*100/pc.length)+"%").join(",")});`:"";
   return `<button class="cd big has ${aDay===d?"sel":""} ${pc.length?"planned":""}" style="${bg}" data-ad="${d}">${i}<span class="dots">${pc.length?"":dots}</span></button>`;
  });
  h+=`<div id="adetail">`;
@@ -726,7 +726,7 @@ function renderAdmin(app,poll){
    const p=plan.find(x=>x.s===s),mine=p&&p.c===cn;
    h+=`<tr class="${p&&!mine?"taken":""}"><td><b>${dshort(s.slice(0,10))}</b><br><span class="mu">${part(s)} · ${times(s)}</span>${notesHtml(poll.id,s)}</td>`
     +MEMBERS.map(m=>{const a=ans(poll.id,m,s),rel=c.req.includes(m)||c.opt.includes(m);return `<td class="${rel?"":"dim"}"><span class="s ${a||"e"}">${SYM[a]||"–"}</span></td>`}).join("")
-    +`<td><span class="b ${e.soft?"soft":e.s}">${e.s==="best"?"★ Ideal":e.s==="ok"?(e.soft?"~ Falls erforderlich":"✓ Passt"+(e.miss&&e.miss.length?" (ohne "+e.miss.join(", ")+")":"")):"? Evtl."}</span></td>`
+    +`<td><span class="b ${e.soft?"soft":e.s}">${e.s==="best"?"★ Ideal":e.s==="ok"?(e.soft?"~ Falls erforderlich":!c.opt.length?"✓ Passt":e.miss.length===1?"✓ Nur "+e.miss[0]:"✓ Passt ("+e.miss.join(", ")+")"):"? Evtl."}</span></td>`
     +`<td><button class="${mine?"":"sec"} sm" data-plan="${esc(s)}" data-c="${esc(cn)}">${mine?"✓ Geplant":p?"Stattdessen":"Planen"}</button>${p&&!mine?`<br><span class="mu">Belegt:</span> ${catTag(p.c)}`:""}</td></tr>`;
   });
   h+=`</tbody></table></div></div>`;
