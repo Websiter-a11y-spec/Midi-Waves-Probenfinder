@@ -195,7 +195,7 @@ const WO_PRESETS=["Bandraum","Bei Thierry zuhause"];
 const DEFNOTE={"Setprobe":"Setprobe und Bandsitzung","Synth-Session":"Ableton Set überarbeite","Vocals-Session":"Backing Vocals ahluege"};
 const whereOf=x=>x.w!==undefined?x.w:(DEFWO[x.c]||"");
 const whereFull=x=>{const w=whereOf(x);return w==="Bandraum"?"Bandraum, Zürcherstrasse 322, Winterthur":w};
-const whoLabel=(pid,s,c)=>{const n=relMembers(c).filter(m=>["y","f","m"].includes(ans(pid,m,s)));return n.length===MEMBERS.length?"Alle":(n.join(", ")||"-")};
+const whoLabel=(pid,s,c)=>{const n=relMembers(c).filter(m=>["y","f","m"].includes(ans(pid,m,s)));return n.length===MEMBERS.length&&n.every(m=>ans(pid,m,s)==="y")?"Alle":(n.map(m=>ans(pid,m,s)==="f"?m+" (falls erforderlich)":m).join(", ")||"-")};
 const genOf=(pid,m)=>(((notes[pid]||{})[m])||{})._gen||"";
 const genCard=poll=>{const l=MEMBERS.filter(m=>genOf(poll.id,m));return l.length?`<div class="card"><h2>💬 Kommentare zur ganzen Umfrage</h2>${l.map(m=>`<div class="note" style="white-space:pre-wrap"><b>${esc(m)}:</b> ${esc(genOf(poll.id,m))}</div>`).join("")}</div>`:""};
 const nk=s=>s.replace(/[^0-9a-z-]/gi,"_");
@@ -212,7 +212,8 @@ function evalSlot(catName,pid,slot){
  if(c.min&&can+poss<c.min)return{s:"bad",k:0};
  if(r.includes("m")||(c.min&&can<c.min))return{s:"maybe",k:2};
  const miss=[...c.req,...c.opt].filter(m=>A(m)==="y"||A(m)==="f");
- if(r.includes("f"))return{s:"ok",k:2.9,soft:true,miss};
+ const fm=[...c.req,...c.opt].filter(m=>A(m)==="f");
+ if(fm.length)return{s:"ok",k:2.9,soft:true,miss,fm};
  const o=oa.filter(x=>x==="y").length;
  return c.opt.length&&o===c.opt.length?{s:"best",k:4}:{s:"ok",k:3+(c.opt.length?0.9*o/c.opt.length:0),miss};
 }
@@ -678,11 +679,23 @@ const CATC={"Setprobe":"--cs","Synth-Session":"--cy","Vocals-Session":"--cv"};
 const catTag=c=>`<span class="tag" style="background:var(${CATC[c]||"--best"});color:var(--bg)">${esc(c)}</span>`;
 const dotSt=(c,k)=>k?`background:var(${CATC[c]})`:`border:2px solid var(${CATC[c]})`;
 let aY=0,aM=0,aDay=null,aId=null;
+const gapList=plan=>{
+ const ds=[...new Set(plan.map(x=>x.s.slice(0,10)))].sort();
+ let h=`<div class="finbox"><b>Abstand zwischen Proben</b>`;
+ if(ds.length<2)return h+`<p class="mu" style="margin:6px 0 0">Ab zwei geplanten Tagen siehst du hier die Abstände.</p></div>`;
+ const U=d=>Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10));
+ for(let i=1;i<ds.length;i++){
+  const n=Math.round((U(ds[i])-U(ds[i-1]))/864e5),w=Math.floor(n/7),r=n%7;
+  const t=n<7?n+(n===1?" Tag":" Tage"):w+(w===1?" Woche":" Wochen")+(r?" "+r+(r===1?" Tag":" Tage"):"");
+  h+=`<div style="margin-top:8px"><span class="mu">${dshort(ds[i-1])} → ${dshort(ds[i])}</span><br><b>${t}</b></div>`;
+ }
+ return h+`</div>`;
+};
 function adminCal(poll,byDay,plan){
  const pd={};plan.forEach(x=>(pd[x.s.slice(0,10)]=pd[x.s.slice(0,10)]||[]).push(x.c));
  let h=`<div class="card"><div class="row between" style="margin-bottom:8px"><h2 style="margin:0">Kalender-Übersicht</h2><button class="sec sm ${aPlanOnly?"on":""}" id="aplan">${aPlanOnly?"✓ Nur geplante Proben":"Nur geplante Proben"}</button></div><div class="lgs" style="margin-bottom:10px">${Object.keys(CATS).map(c=>`<span class="lg"><i class="dot" style="${dotSt(c,1)}"></i>${esc(c)}</span>`).join("")}</div>
  <p class="mu" style="margin:0 0 10px;${aPlanOnly?"display:none":""}">Ausgefüllter Punkt = passt, Ring = evtl. (Fragezeichen). Ein gefärbter Tag ist als Probe geplant (in der Farbe der Kategorie, bei zwei Kategorien geteilt).</p>
- <div id="anav" class="row between" style="max-width:420px;margin-bottom:6px"><button class="sec sm" id="apm">‹</button><b>${esc(monthName(aY,aM))}</b><button class="sec sm" id="anm">›</button></div>`;
+ <div class="split"><div><div id="anav" class="row between" style="max-width:420px;margin-bottom:6px"><button class="sec sm" id="apm">‹</button><b>${esc(monthName(aY,aM))}</b><button class="sec sm" id="anm">›</button></div>`;
  h+=monthGrid(aY,aM,(d,i)=>{
   const sl=byDay[d];if(!sl)return `<button class="cd big" disabled ${aPlanOnly?`style="border-color:transparent;background:transparent;opacity:1;color:var(--tx)"`:""}>${i}</button>`;
   const dots=aPlanOnly?"":Object.keys(CATS).map(c=>{const x=evalDay(c,poll.id,sl);if(!x.fit.length&&!x.maybe.length)return "";return `<i class="dot" style="${dotSt(c,x.fit.length)}"></i>`}).join("");
@@ -690,7 +703,7 @@ function adminCal(poll,byDay,plan){
   const bg=!pc.length&&aPlanOnly?"background:transparent;border-color:transparent;font-weight:500;":pc.length===1?`background:${tint(pc[0])};border-color:var(${CATC[pc[0]]});`:pc.length>1?`background:linear-gradient(135deg,${pc.map((c,k)=>tint(c)+" "+(k*100/pc.length)+"% "+((k+1)*100/pc.length)+"%").join(",")});`:"";
   return `<button class="cd big has ${aDay===d?"sel":""} ${pc.length?"planned":""}" style="${bg}" data-ad="${d}">${i}<span class="dots">${pc.length?"":dots}</span></button>`;
  });
- h+=`<div id="adetail">`;
+ h+=`</div><div>${gapList(plan)}</div></div><div id="adetail">`;
  if(aDay&&byDay[aDay]){
   h+=`<h3>${dl(aDay,{weekday:"long",day:"numeric",month:"long"})}</h3><p class="mu" style="margin:0">Kategorie antippen = Slot als Probe planen, nochmal antippen = entfernen.</p>`+byDay[aDay].map(s=>{
    const pl=plan.find(x=>x.s===s);
@@ -726,7 +739,7 @@ function renderAdmin(app,poll){
    const p=plan.find(x=>x.s===s),mine=p&&p.c===cn;
    h+=`<tr class="${p&&!mine?"taken":""}"><td><b>${dshort(s.slice(0,10))}</b><br><span class="mu">${part(s)} · ${times(s)}</span>${notesHtml(poll.id,s)}</td>`
     +MEMBERS.map(m=>{const a=ans(poll.id,m,s),rel=c.req.includes(m)||c.opt.includes(m);return `<td class="${rel?"":"dim"}"><span class="s ${a||"e"}">${SYM[a]||"–"}</span></td>`}).join("")
-    +`<td><span class="b ${e.soft?"soft":e.s}">${e.s==="best"?"★ Ideal":e.s==="ok"?(e.soft?"~ Falls erforderlich":!c.opt.length?"✓ Passt":e.miss.length===1?"✓ Nur "+e.miss[0]:"✓ Passt ("+e.miss.join(", ")+")"):"? Evtl."}</span></td>`
+    +`<td><span class="b ${e.soft?"soft":e.s}">${e.s==="best"?"★ Ideal":e.s==="ok"?(e.soft?"~ Falls erforderlich ("+e.fm.join(", ")+")":!c.opt.length?"✓ Passt":e.miss.length===1?"✓ Nur "+e.miss[0]:"✓ Passt ("+e.miss.join(", ")+")"):"? Evtl."}</span></td>`
     +`<td><button class="${mine?"":"sec"} sm" data-plan="${esc(s)}" data-c="${esc(cn)}">${mine?"✓ Geplant":p?"Stattdessen":"Planen"}</button>${p&&!mine?`<br><span class="mu">Belegt:</span> ${catTag(p.c)}`:""}</td></tr>`;
   });
   h+=`</tbody></table></div></div>`;
