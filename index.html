@@ -7,10 +7,10 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
---bg:#f6f5fb;--card:#fff;--tx:#1c1b29;--mu:#6b6a80;--bd:#e2e0ee;--ac:#6d4aff;--act:#fff;--fn:#2a8aa6;--ok:#1f9d63;--okb:#dff5ea;--ma:#b7791f;--mab:#fdf0d5;--no:#c0392b;--nob:#fbe3df;--best:#6d4aff;--bestb:#e9e3ff}
+--bg:#f6f5fb;--card:#fff;--tx:#1c1b29;--mu:#6b6a80;--bd:#e2e0ee;--ac:#6d4aff;--act:#fff;--fn:#2a8aa6;--fnb:#d9eef5;--ok:#1f9d63;--okb:#dff5ea;--ma:#b7791f;--mab:#fdf0d5;--no:#c0392b;--nob:#fbe3df;--best:#6d4aff;--bestb:#e9e3ff}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14131c;--card:#1d1c29;--tx:#eceaf8;--mu:#9a98b2;--bd:#2f2d42;--ac:#8d73ff;--act:#14131c;--fn:#5bc0de;--ok:#4cd391;--okb:#16372a;--ma:#f0b84f;--mab:#3a2f14;--no:#ef7d70;--nob:#3b1f1c;--best:#a893ff;--bestb:#2b2450}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#14131c;--card:#1d1c29;--tx:#eceaf8;--mu:#9a98b2;--bd:#2f2d42;--ac:#8d73ff;--act:#14131c;--fn:#5bc0de;--ok:#4cd391;--okb:#16372a;--ma:#f0b84f;--mab:#3a2f14;--no:#ef7d70;--nob:#3b1f1c;--best:#a893ff;--bestb:#2b2450}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14131c;--card:#1d1c29;--tx:#eceaf8;--mu:#9a98b2;--bd:#2f2d42;--ac:#8d73ff;--act:#14131c;--fn:#5bc0de;--fnb:#143440;--ok:#4cd391;--okb:#16372a;--ma:#f0b84f;--mab:#3a2f14;--no:#ef7d70;--nob:#3b1f1c;--best:#a893ff;--bestb:#2b2450}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14131c;--card:#1d1c29;--tx:#eceaf8;--mu:#9a98b2;--bd:#2f2d42;--ac:#8d73ff;--act:#14131c;--fn:#5bc0de;--fnb:#143440;--ok:#4cd391;--okb:#16372a;--ma:#f0b84f;--mab:#3a2f14;--no:#ef7d70;--nob:#3b1f1c;--best:#a893ff;--bestb:#2b2450}
 :root{--cs:#1f9d63;--cy:#9b5de5;--cv:#e67e22}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--cs:#4cd391;--cy:#b794f6;--cv:#f0a050}}
 :root[data-theme="dark"]{--cs:#4cd391;--cy:#b794f6;--cv:#f0a050}
@@ -43,7 +43,7 @@ th:first-child,td:first-child{text-align:left}
 td.dim{opacity:.4}
 .s{font-weight:700}.s.y{color:var(--ok)}.s.m{color:var(--ma)}.s.f{color:var(--fn)}.s.n{color:var(--no)}.s.e{color:var(--mu)}
 .b{display:inline-block;padding:2px 8px;border-radius:8px;font-size:.8rem;font-weight:700}
-.b.best{background:var(--best);color:var(--act)}.b.ok{background:var(--okb);color:var(--ok)}.b.maybe{background:var(--mab);color:var(--ma)}.b.open,.b.bad{color:var(--mu)}
+.b.best{background:var(--best);color:var(--act)}.b.ok{background:var(--okb);color:var(--ok)}.b.soft{background:var(--fnb);color:var(--fn)}.b.maybe{background:var(--mab);color:var(--ma)}.b.open,.b.bad{color:var(--mu)}
 .top{display:flex;gap:6px;flex-wrap:wrap}.top span{background:var(--bestb);color:var(--best);padding:4px 10px;border-radius:10px;font-size:.9rem;font-weight:600}
 .top span.mc{background:var(--bg);color:var(--mu);border:1px solid var(--bd)}.top span.mc.d{background:var(--okb);color:var(--ok);border-color:var(--ok)}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:380px}
@@ -215,11 +215,11 @@ function evalSlot(catName,pid,slot){
 }
 function evalDay(cn,pid,sl){
  const ev=sl.map(s=>({p:part(s),e:evalSlot(cn,pid,s)}));
- return{fit:ev.filter(x=>x.e.k>=2.9).map(x=>x.p+(x.e.soft?" ~":"")),maybe:ev.filter(x=>x.e.k===2).map(x=>x.p),best:ev.some(x=>x.e.s==="best")};
+ return{fit:ev.filter(x=>x.e.k>=2.9).map(x=>x.p+(x.e.soft?" ~":"")),maybe:ev.filter(x=>x.e.k===2).map(x=>x.p),best:ev.some(x=>x.e.s==="best"),allSoft:ev.some(x=>x.e.k>=2.9)&&ev.filter(x=>x.e.k>=2.9).every(x=>x.e.soft)};
 }
 function dayTxt(d){
  const f=d.fit.join(" & "),m=d.maybe.join(" & ");
- if(f)return{t:(d.best?"★ ":"")+f+(m?" (evtl. "+m+")":""),c:d.best?"best":"ok"};
+ if(f)return{t:(d.best?"★ ":"")+f+(m?" (evtl. "+m+")":""),c:d.best?"best":d.allSoft?"soft":"ok"};
  if(m)return{t:"evtl. "+m,c:"maybe"};
  return{t:"–",c:"bad"};
 }
@@ -471,7 +471,7 @@ const un=me?poll.slots.filter(x=>!ans(poll.id,me,x)).length:0;
  const cp=$("#copy");if(cp)cp.onclick=()=>{const u=location.href.split("#")[0]+"#p-"+poll.id;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast("Link kopiert")).catch(()=>toast(u))};
  const ta=$("#toadmin");if(ta){ta.onclick=()=>location.hash="a-"+poll.id;$("#close").onclick=()=>setClosed(poll,!poll.closed)}
  app.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;render()});
- const pm=$("#pm");if(pm){pm.onclick=()=>{calM--;if(calM<0){calM=11;calY--}render()};$("#nm").onclick=()=>{calM++;if(calM>11){calM=0;calY++}render()}}
+ const pm=$("#pm");if(pm){pm.onclick=()=>{selDay=null;multi.clear();calM--;if(calM<0){calM=11;calY--}render()};$("#nm").onclick=()=>{selDay=null;multi.clear();calM++;if(calM>11){calM=0;calY++}render()}}
  app.querySelectorAll(".cd[data-d]").forEach(b=>{
   b.onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button===0){dragStart=b.dataset.d;dragMoved=false}};
   b.onpointerenter=e=>{
@@ -723,7 +723,7 @@ function renderAdmin(app,poll){
    const p=plan.find(x=>x.s===s),mine=p&&p.c===cn;
    h+=`<tr class="${p&&!mine?"taken":""}"><td><b>${dshort(s.slice(0,10))}</b><br><span class="mu">${part(s)} · ${times(s)}</span>${notesHtml(poll.id,s)}</td>`
     +MEMBERS.map(m=>{const a=ans(poll.id,m,s),rel=c.req.includes(m)||c.opt.includes(m);return `<td class="${rel?"":"dim"}"><span class="s ${a||"e"}">${SYM[a]||"–"}</span></td>`}).join("")
-    +`<td><span class="b ${e.s}">${e.s==="best"?"★ Ideal":e.s==="ok"?(e.soft?"~ Falls erforderlich":"✓ Passt"):"? Evtl."}</span></td>`
+    +`<td><span class="b ${e.soft?"soft":e.s}">${e.s==="best"?"★ Ideal":e.s==="ok"?(e.soft?"~ Falls erforderlich":"✓ Passt"):"? Evtl."}</span></td>`
     +`<td><button class="${mine?"":"sec"} sm" data-plan="${esc(s)}" data-c="${esc(cn)}">${mine?"✓ Geplant":p?"Stattdessen":"Planen"}</button>${p&&!mine?`<br><span class="mu">Belegt:</span> ${catTag(p.c)}`:""}</td></tr>`;
   });
   h+=`</tbody></table></div></div>`;
@@ -743,8 +743,8 @@ function renderAdmin(app,poll){
  app.querySelectorAll(".wos").forEach(sel=>sel.onchange=()=>{const k=sel.dataset.wos;if(sel.value==="__other"){woOpen.add(k);render();const el=[...document.querySelectorAll(".wo")].find(x=>x.dataset.wo===k);if(el)el.focus()}else{setPlanWo(poll,k,sel.value);render()}});
  app.querySelectorAll("[data-wosend]").forEach(b=>b.onclick=()=>sendPlanWo(poll,b.dataset.wosend));
  app.querySelectorAll(".wo").forEach(e=>e.onkeydown=ev=>{if(ev.key==="Enter")sendPlanWo(poll,e.dataset.wo)});
- $("#apm").onclick=()=>{aM--;if(aM<0){aM=11;aY--}render()};
- $("#anm").onclick=()=>{aM++;if(aM>11){aM=0;aY++}render()};
+ $("#apm").onclick=()=>{aDay=null;aM--;if(aM<0){aM=11;aY--}render()};
+ $("#anm").onclick=()=>{aDay=null;aM++;if(aM>11){aM=0;aY++}render()};
  app.querySelectorAll(".cd[data-ad]").forEach(b=>b.onclick=()=>{aDay=b.dataset.ad;render()});
  app.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>togglePlan(poll,b.dataset.plan,b.dataset.c));
  app.querySelectorAll("[data-chcat]").forEach(e=>e.onchange=()=>{const x=plan.find(y=>y.s===e.dataset.chcat);if(x&&x.c!==e.value)togglePlan(poll,x.s,e.value)});
