@@ -213,9 +213,10 @@ function evalSlot(catName,pid,slot){
  if(r.includes("m")||(c.min&&can<c.min))return{s:"maybe",k:2};
  const miss=[...c.req,...c.opt].filter(m=>A(m)==="y"||A(m)==="f");
  const fm=[...c.req,...c.opt].filter(m=>A(m)==="f");
- if(fm.length)return{s:"ok",k:2.9,soft:true,miss,fm};
+ const all=[...c.req,...c.opt],w=all.reduce((a,m)=>a+(A(m)==="y"?1:A(m)==="f"?0.5:0),0)/all.length,K=3+0.9*w;
+ if(fm.length)return{s:"ok",k:K,soft:true,miss,fm};
  const o=oa.filter(x=>x==="y").length;
- return c.opt.length&&o===c.opt.length?{s:"best",k:4}:{s:"ok",k:3+(c.opt.length?0.9*o/c.opt.length:0),miss};
+ return c.opt.length&&o===c.opt.length?{s:"best",k:4}:{s:"ok",k:K,miss};
 }
 function evalDay(cn,pid,sl){
  const ev=sl.map(s=>({p:part(s),e:evalSlot(cn,pid,s)}));
@@ -739,7 +740,7 @@ function renderAdmin(app,poll){
    const p=plan.find(x=>x.s===s),mine=p&&p.c===cn;
    h+=`<tr class="${p&&!mine?"taken":""}"><td><b>${dshort(s.slice(0,10))}</b><br><span class="mu">${part(s)} · ${times(s)}</span>${notesHtml(poll.id,s)}</td>`
     +MEMBERS.map(m=>{const a=ans(poll.id,m,s),rel=c.req.includes(m)||c.opt.includes(m);return `<td class="${rel?"":"dim"}"><span class="s ${a||"e"}">${SYM[a]||"–"}</span></td>`}).join("")
-    +`<td><span class="b ${e.soft?"soft":e.s}">${e.s==="best"?"★ Ideal":e.s==="ok"?(e.soft?"~ Falls erforderlich ("+e.fm.join(", ")+")":!c.opt.length?"✓ Passt":e.miss.length===1?"✓ Nur "+e.miss[0]:"✓ Passt ("+e.miss.join(", ")+")"):"? Evtl."}</span></td>`
+    +`<td><span class="b ${e.soft?"soft":e.s}">${e.s==="best"?"★ Ideal":e.s==="ok"?(e.soft?"~ Falls erforderlich":!c.opt.length?"✓ Passt":e.miss.length===1?"✓ Nur "+e.miss[0]:"✓ Passt ("+e.miss.join(", ")+")"):"? Evtl."}</span></td>`
     +`<td><button class="${mine?"":"sec"} sm" data-plan="${esc(s)}" data-c="${esc(cn)}">${mine?"✓ Geplant":p?"Stattdessen":"Planen"}</button>${p&&!mine?`<br><span class="mu">Belegt:</span> ${catTag(p.c)}`:""}</td></tr>`;
   });
   h+=`</tbody></table></div></div>`;
