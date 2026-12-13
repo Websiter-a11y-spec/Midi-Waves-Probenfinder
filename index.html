@@ -196,6 +196,7 @@ const DEFNOTE={"Setprobe":"Setprobe und Bandsitzung","Synth-Session":"Ableton Se
 const whereOf=x=>x.w!==undefined?x.w:(DEFWO[x.c]||"");
 const whereFull=x=>{const w=whereOf(x);return w==="Bandraum"?"Bandraum, Zürcherstrasse 322, Winterthur":w};
 const whoLabel=(pid,s,c,ex)=>{const n=relMembers(c).filter(m=>["y","f","m"].includes(ans(pid,m,s))&&!(ex||[]).includes(m));return n.length===MEMBERS.length?"Alle":(n.join(", ")||"-")};
+const attChips=(poll,x)=>{const rel=relMembers(x.c).filter(m=>["y","f","m"].includes(ans(poll.id,m,x.s)));if(!rel.length)return "–";const ex=exOf(x);return rel.map(m=>{const a=ans(poll.id,m,x.s),off=ex.includes(m);return `<button class="sec sm" data-att="${esc(x.s)}" data-m="${esc(m)}" title="${off?"Wieder dabei":"Nicht dabei"}" style="${off?"text-decoration:line-through;opacity:.5":""}">${esc(m)} <span class="s ${a}">${SYM[a]}</span></button>`}).join(" ")};
 const exOf=p=>(p&&p.ex)||[],sameEx=(a,b)=>a.slice().sort().join()===b.slice().sort().join();
 const genOf=(pid,m)=>(((notes[pid]||{})[m])||{})._gen||"";
 const genCard=poll=>{const l=MEMBERS.filter(m=>genOf(poll.id,m));return l.length?`<div class="card"><h2>💬 Kommentare zur ganzen Umfrage</h2>${l.map(m=>`<div class="note" style="white-space:pre-wrap"><b>${esc(m)}:</b> ${esc(genOf(poll.id,m))}</div>`).join("")}</div>`:""};
@@ -393,12 +394,13 @@ function planCard(poll,editable){
  const plan=poll.plan||[];
  let h=`<div class="card"><div class="row between" style="margin-bottom:8px"><h2 style="margin:0">Geplante Proben</h2>${plan.length&&!admin?`<span class="row"><button class="sec sm" id="ics">📅 Kalender (.ics)</button><button class="sec sm" id="pdf">PDF herunterladen</button></span>`:""}</div>`;
  if(!plan.length)return h+`<p class="mu" style="margin:0">${editable?"Noch keine Proben gewählt. Wähle unten bei den Möglichkeiten die Termine aus, die stattfinden sollen.":"Noch keine Proben festgelegt."}</p></div>`;
+ if(editable)h+=`<p class="mu" style="margin:0 0 8px">Tippe bei einer Probe auf einen Namen, um ihn herauszunehmen (nochmal tippen = wieder dabei).</p>`;
  plan.forEach(x=>{
-  h+=`<div class="pr"><div class="when">${dshort(x.s.slice(0,10))}<br><span class="mu">${part(x.s)} · ${times(x.s)}</span></div>${catTag(x.c)}<span class="mu" style="flex:1">${whoText(poll.id,x.s,x.c,x.ex)}${notesHtml(poll.id,x.s)}</span>${editable?`<select class="sm" data-chcat="${esc(x.s)}" title="Art der Probe ändern">${Object.keys(CATS).map(k=>`<option ${k===x.c?"selected":""}>${esc(k)}</option>`).join("")}</select><button class="sec sm" data-unplan="${esc(x.s)}">Entfernen</button><div style="flex-basis:100%" class="row">📍 ${woBlock(x)}</div><div style="flex-basis:100%">${pnBlock(x)}</div>`:`<div class="note" style="flex-basis:100%">${whereFull(x)?"📍 "+esc(whereFull(x)):""}${x.n?"<br>📝 "+esc(x.n):""}</div>`}</div>`;
+  h+=`<div class="pr"><div class="when">${dshort(x.s.slice(0,10))}<br><span class="mu">${part(x.s)} · ${times(x.s)}</span></div>${catTag(x.c)}<span class="mu" style="flex:1">${editable?attChips(poll,x):whoText(poll.id,x.s,x.c,x.ex)}${notesHtml(poll.id,x.s)}</span>${editable?`<select class="sm" data-chcat="${esc(x.s)}" title="Art der Probe ändern">${Object.keys(CATS).map(k=>`<option ${k===x.c?"selected":""}>${esc(k)}</option>`).join("")}</select><button class="sec sm" data-unplan="${esc(x.s)}">Entfernen</button><div style="flex-basis:100%" class="row">📍 ${woBlock(x)}</div><div style="flex-basis:100%">${pnBlock(x)}</div>`:`<div class="note" style="flex-basis:100%">${whereFull(x)?"📍 "+esc(whereFull(x)):""}${x.n?"<br>📝 "+esc(x.n):""}</div>`}</div>`;
  });
  return h+`</div>`;
 }
-let ovOpen=false,aPlanOnly=false,catOpen={},sugOpen=true;
+let ovOpen=false,aPlanOnly=false,catOpen={};
 const overviewTable=(poll,days,byDay)=>{
  if(!ovOpen)return `<div class="card"><div class="row between"><h2 style="margin:0">Alle Antworten</h2><button class="sec sm" id="ovtog">▸ Anzeigen</button></div></div>`;
  let h=`<div class="card"><div class="row between" style="margin-bottom:8px"><h2 style="margin:0">Alle Antworten</h2><button class="sec sm" id="ovtog">▾ Ausblenden</button></div><div class="scroll"><table><thead><tr><th>Tag</th>${MEMBERS.map(m=>`<th>${esc(m)}</th>`).join("")}${Object.keys(CATS).map(c=>`<th style="color:var(${CATC[c]})">● ${esc(c.split("-")[0])}</th>`).join("")}</tr></thead><tbody>`;
@@ -667,15 +669,21 @@ async function setPlanNote(poll,s,v){
  poll.plan=(poll.plan||[]).map(x=>x.s===s?Object.assign({},x,{n:v.trim().slice(0,200)}):x);
  try{await db.collection("polls").doc(poll.id).update({plan:poll.plan})}catch(e){toast("Speichern nicht möglich")}
 }
-async function togglePlan(poll,s,c,ex){
- ex=ex||[];
- const plan=(poll.plan||[]).slice(),i=plan.findIndex(x=>x.s===s),same=i>=0&&plan[i].c===c;
- if(same&&sameEx(exOf(plan[i]),ex))plan.splice(i,1);
- else if(same){const o=Object.assign({},plan[i]);if(ex.length)o.ex=ex;else delete o.ex;plan[i]=o}
- else if(i>=0){const o=plan[i];plan[i]=Object.assign({s,c,n:(!o.n||Object.values(DEFNOTE).includes(o.n))?(DEFNOTE[c]||""):o.n,w:(!o.w||Object.values(DEFWO).includes(o.w))?(DEFWO[c]||""):o.w},ex.length?{ex}:{})}
- else plan.push(Object.assign({s,c,n:DEFNOTE[c]||"",w:DEFWO[c]||""},ex.length?{ex}:{}));
+async function togglePlan(poll,s,c){
+ const plan=(poll.plan||[]).slice(),i=plan.findIndex(x=>x.s===s);
+ if(i>=0&&plan[i].c===c)plan.splice(i,1);
+ else if(i>=0){const o=plan[i];plan[i]={s,c,n:(!o.n||Object.values(DEFNOTE).includes(o.n))?(DEFNOTE[c]||""):o.n,w:(!o.w||Object.values(DEFWO).includes(o.w))?(DEFWO[c]||""):o.w}}
+ else plan.push({s,c,n:DEFNOTE[c]||"",w:DEFWO[c]||""});
  plan.sort((a,b)=>a.s.localeCompare(b.s));
  poll.plan=plan;render();
+ try{await db.collection("polls").doc(poll.id).update({plan})}catch(e){toast("Speichern nicht möglich")}
+}
+async function toggleAtt(poll,s,m){
+ const plan=(poll.plan||[]).slice(),i=plan.findIndex(x=>x.s===s);if(i<0)return;
+ const o=Object.assign({},plan[i]),ex=exOf(o).slice(),k=ex.indexOf(m);
+ if(k>=0)ex.splice(k,1);else ex.push(m);
+ if(ex.length)o.ex=ex;else delete o.ex;
+ plan[i]=o;poll.plan=plan;render();
  try{await db.collection("polls").doc(poll.id).update({plan})}catch(e){toast("Speichern nicht möglich")}
 }
 
@@ -683,30 +691,6 @@ const CATC={"Setprobe":"--cs","Synth-Session":"--cy","Vocals-Session":"--cv"};
 const catTag=c=>`<span class="tag" style="background:var(${CATC[c]||"--best"});color:var(--bg)">${esc(c)}</span>`;
 const dotSt=(c,k)=>k?`background:var(${CATC[c]})`:`border:2px solid var(${CATC[c]})`;
 let aY=0,aM=0,aDay=null,aId=null;
-const stTxt=(e,c)=>e.s==="best"?"★ Ideal":e.soft?"~ Falls erforderlich":!c.opt.length?"✓ Passt":e.miss.length===1?"✓ Nur "+e.miss[0]:"✓ Passt ("+e.miss.join(", ")+")";
-const sugCard=(poll,days,byDay,plan)=>{
- const U=d=>Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)),D=864e5;
- let body="";
- Object.keys(CATS).forEach(cn=>{
-  const c=CATS[cn],pl=plan.filter(x=>x.c===cn).map(x=>x.s.slice(0,10)),c1=[];
-  days.forEach(d=>byDay[d].forEach(sl=>{
-   if(plan.some(x=>x.s===sl))return;
-   const e=evalSlot(cn,poll.id,sl);if(e.k<2.9)return;
-   let near=null,sign=0;
-   pl.forEach(q=>{const g=Math.round((U(d)-U(q))/D);if(near===null||Math.abs(g)<Math.abs(near)){near=g}});
-   const a=near===null?null:Math.abs(near),bonus=a===null?0:a<7?-0.3:a<11?-0.1:a<=21?0.15:0;
-   c1.push({sl,d,e,near,sc:e.k+bonus});
-  }));
-  c1.sort((x,y)=>y.sc-x.sc||x.sl.localeCompare(y.sl));
-  const seen=new Set(),top=c1.filter(x=>seen.has(x.d)?false:(seen.add(x.d),true)).slice(0,3);
-  if(!top.length)return;
-  body+=`<div style="margin-top:10px"><b>${catTag(cn)}</b>`+top.map(x=>{
-   const g=x.near===null?"noch keine Probe geplant":Math.abs(x.near)+(Math.abs(x.near)===1?" Tag ":" Tage ")+(x.near>0?"nach":"vor")+" der "+(x.near>0?"letzten":"nächsten")+" Probe";
-   return `<div class="pr" style="margin-top:6px"><div class="when">${dshort(x.d)}<br><span class="mu">${part(x.sl)} · ${times(x.sl)}</span></div><span class="b ${x.e.soft?"soft":x.e.s}">${esc(stTxt(x.e,c))}</span><span class="mu" style="flex:1">${g}</span><button class="sm" data-plan="${esc(x.sl)}" data-c="${esc(cn)}">Planen</button></div>`}).join("")+`</div>`;
- });
- if(!body)return "";
- return `<div class="card"><div class="row between"><h2 style="margin:0">💡 Terminvorschläge</h2><button class="sec sm" id="sugtog">${sugOpen?"▾ Ausblenden":"▸ Anzeigen"}</button></div>`+(sugOpen?`<p class="mu" style="margin:6px 0 0">Pro Probenart die besten drei Tage: mehr Leute zuerst, dazu rund 2 bis 3 Wochen Abstand zur nächsten geplanten Probe der gleichen Art.</p>${body}`:"")+`</div>`;
-};
 const gapList=plan=>{
  const ds=[...new Set(plan.map(x=>x.s.slice(0,10)))].sort();
  let h=`<div class="finbox"><b>Abstand zwischen Proben</b>`;
@@ -754,7 +738,6 @@ function renderAdmin(app,poll){
  <span class="row">${plan.length?`<button class="sm" id="pdf">📄 PDF exportieren</button><button class="sm" id="ics">📅 Kalender (.ics)</button>`:""}<button class="${poll.closed?"sec sm":"sm"}" id="close">${poll.closed?"Umfrage wieder öffnen":"Umfrage abschliessen"}</button><button class="sec sm" id="del" style="color:var(--no);border-color:var(--no)">🗑 Löschen</button></span></div>`;
  h+=`<div class="card"><div class="row between"><h2 style="margin:0">Auswertung · ${esc(poll.title)}</h2><span class="tag">${poll.closed?"abgeschlossen":"läuft noch"}</span></div>
  <div class="stats"><div class="stat"><b>${poll.slots.length}</b><span class="mu">Slots</span></div><div class="stat"><b>${nFin}/${MEMBERS.length}</b><span class="mu">fertig</span></div><div class="stat"><b>${plan.length}</b><span class="mu">Proben geplant</span></div></div>${statusChips(poll.id)}${nFin===MEMBERS.length?`<div class="info" style="margin-top:10px">🎉 Alle ${MEMBERS.length} haben ausgefüllt!</div>`:""}</div>`;
- h+=sugCard(poll,days,byDay,plan);
  h+=genCard(poll);
  h+=planCard(poll,true);
  Object.keys(CATS).forEach(cn=>{
@@ -766,15 +749,11 @@ function renderAdmin(app,poll){
   if(!catOpen[cn]){h+=`</div>`;return}
   h+=`<div class="scroll"><table><thead><tr><th>Termin</th>${MEMBERS.map(m=>`<th>${esc(m)}</th>`).join("")}<th>Status</th><th></th></tr></thead><tbody>`;
   rows.forEach(({s,e})=>{
-   const p=plan.find(x=>x.s===s),mine=p&&p.c===cn,plainMine=mine&&!exOf(p).length;
-   const A=m=>ans(poll.id,m,s),exOpt=e.soft?e.fm.filter(m=>c.opt.includes(m)):[];
-   const att=[...c.req,...c.opt].filter(m=>["y","f"].includes(A(m))&&!exOpt.includes(m));
-   const canEx=exOpt.length&&c.opt.filter(m=>["y","f"].includes(A(m))&&!exOpt.includes(m)).length>=(c.min||0);
-   const exLabel=att.length===1?"Nur "+att[0]:"Ohne "+exOpt.join(", "),exMine=mine&&sameEx(exOf(p),exOpt);
+   const p=plan.find(x=>x.s===s),mine=p&&p.c===cn;
    h+=`<tr class="${p&&!mine?"taken":""}"><td><b>${dshort(s.slice(0,10))}</b><br><span class="mu">${part(s)} · ${times(s)}</span>${notesHtml(poll.id,s)}</td>`
     +MEMBERS.map(m=>{const a=ans(poll.id,m,s),rel=c.req.includes(m)||c.opt.includes(m);return `<td class="${rel?"":"dim"}"><span class="s ${a||"e"}">${SYM[a]||"–"}</span></td>`}).join("")
     +`<td><span class="b ${e.soft?"soft":e.s}">${e.s==="best"?"★ Ideal":e.s==="ok"?(e.soft?"~ Falls erforderlich":!c.opt.length?"✓ Passt":e.miss.length===1?"✓ Nur "+e.miss[0]:"✓ Passt ("+e.miss.join(", ")+")"):"? Evtl."}</span></td>`
-    +`<td><button class="${plainMine?"":"sec"} sm" data-plan="${esc(s)}" data-c="${esc(cn)}">${plainMine?"✓ Geplant":mine?"Mit allen":p?"Stattdessen":"Planen"}</button>${canEx?`<br><button class="${exMine?"":"sec"} sm" style="margin-top:4px" data-plan="${esc(s)}" data-c="${esc(cn)}" data-ex="${esc(exOpt.join(","))}">${exMine?"✓ "+exLabel:exLabel}</button>`:""}${p&&!mine?`<br><span class="mu">Belegt:</span> ${catTag(p.c)}`:""}</td></tr>`;
+    +`<td><button class="${mine?"":"sec"} sm" data-plan="${esc(s)}" data-c="${esc(cn)}">${mine?"✓ Geplant":p?"Stattdessen":"Planen"}</button>${p&&!mine?`<br><span class="mu">Belegt:</span> ${catTag(p.c)}`:""}</td></tr>`;
   });
   h+=`</tbody></table></div></div>`;
  });
@@ -794,14 +773,14 @@ function renderAdmin(app,poll){
  app.querySelectorAll("[data-wosend]").forEach(b=>b.onclick=()=>sendPlanWo(poll,b.dataset.wosend));
  app.querySelectorAll(".wo").forEach(e=>e.onkeydown=ev=>{if(ev.key==="Enter")sendPlanWo(poll,e.dataset.wo)});
  app.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{catOpen[b.dataset.cat]=!catOpen[b.dataset.cat];render()});
- const sg=$("#sugtog");if(sg)sg.onclick=()=>{sugOpen=!sugOpen;render()};
  const apo=$("#aplan");if(apo)apo.onclick=()=>{aPlanOnly=!aPlanOnly;render()};
  $("#apm").onclick=()=>{aDay=null;aM--;if(aM<0){aM=11;aY--}render()};
  $("#anm").onclick=()=>{aDay=null;aM++;if(aM>11){aM=0;aY++}render()};
  app.querySelectorAll(".cd[data-ad]").forEach(b=>b.onclick=()=>{aDay=b.dataset.ad;render()});
- app.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>togglePlan(poll,b.dataset.plan,b.dataset.c,b.dataset.ex?b.dataset.ex.split(","):[]));
+ app.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>togglePlan(poll,b.dataset.plan,b.dataset.c));
  app.querySelectorAll("[data-chcat]").forEach(e=>e.onchange=()=>{const x=plan.find(y=>y.s===e.dataset.chcat);if(x&&x.c!==e.value)togglePlan(poll,x.s,e.value)});
- app.querySelectorAll("[data-unplan]").forEach(b=>b.onclick=()=>{const x=plan.find(y=>y.s===b.dataset.unplan);if(x)togglePlan(poll,x.s,x.c,exOf(x))});
+ app.querySelectorAll("[data-att]").forEach(b=>b.onclick=()=>toggleAtt(poll,b.dataset.att,b.dataset.m));
+ app.querySelectorAll("[data-unplan]").forEach(b=>b.onclick=()=>{const x=plan.find(y=>y.s===b.dataset.unplan);if(x)togglePlan(poll,x.s,x.c)});
  const del=$("#del");
  del.onclick=()=>{if(del.dataset.ask)deletePoll(poll);else{del.dataset.ask=1;del.textContent="Wirklich löschen? Nochmal tippen"}};
 }
