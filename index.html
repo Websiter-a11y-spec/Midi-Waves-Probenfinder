@@ -7,10 +7,10 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
---bg:#f6f5fb;--card:#fff;--tx:#1c1b29;--mu:#6b6a80;--bd:#e2e0ee;--ac:#6d4aff;--act:#fff;--ok:#1f9d63;--okb:#dff5ea;--ma:#b7791f;--mab:#fdf0d5;--no:#c0392b;--nob:#fbe3df;--best:#6d4aff;--bestb:#e9e3ff}
+--bg:#f6f5fb;--card:#fff;--tx:#1c1b29;--mu:#6b6a80;--bd:#e2e0ee;--ac:#6d4aff;--act:#fff;--fn:#2a8aa6;--ok:#1f9d63;--okb:#dff5ea;--ma:#b7791f;--mab:#fdf0d5;--no:#c0392b;--nob:#fbe3df;--best:#6d4aff;--bestb:#e9e3ff}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14131c;--card:#1d1c29;--tx:#eceaf8;--mu:#9a98b2;--bd:#2f2d42;--ac:#8d73ff;--act:#14131c;--ok:#4cd391;--okb:#16372a;--ma:#f0b84f;--mab:#3a2f14;--no:#ef7d70;--nob:#3b1f1c;--best:#a893ff;--bestb:#2b2450}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#14131c;--card:#1d1c29;--tx:#eceaf8;--mu:#9a98b2;--bd:#2f2d42;--ac:#8d73ff;--act:#14131c;--ok:#4cd391;--okb:#16372a;--ma:#f0b84f;--mab:#3a2f14;--no:#ef7d70;--nob:#3b1f1c;--best:#a893ff;--bestb:#2b2450}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14131c;--card:#1d1c29;--tx:#eceaf8;--mu:#9a98b2;--bd:#2f2d42;--ac:#8d73ff;--act:#14131c;--fn:#5bc0de;--ok:#4cd391;--okb:#16372a;--ma:#f0b84f;--mab:#3a2f14;--no:#ef7d70;--nob:#3b1f1c;--best:#a893ff;--bestb:#2b2450}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14131c;--card:#1d1c29;--tx:#eceaf8;--mu:#9a98b2;--bd:#2f2d42;--ac:#8d73ff;--act:#14131c;--fn:#5bc0de;--ok:#4cd391;--okb:#16372a;--ma:#f0b84f;--mab:#3a2f14;--no:#ef7d70;--nob:#3b1f1c;--best:#a893ff;--bestb:#2b2450}
 :root{--cs:#1f9d63;--cy:#9b5de5;--cv:#e67e22}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--cs:#4cd391;--cy:#b794f6;--cv:#f0a050}}
 :root[data-theme="dark"]{--cs:#4cd391;--cy:#b794f6;--cv:#f0a050}
@@ -41,7 +41,7 @@ th,td{padding:7px 8px;text-align:center;border-bottom:1px solid var(--bd);white-
 th{color:var(--mu);font-weight:600;font-size:.8rem}
 th:first-child,td:first-child{text-align:left}
 td.dim{opacity:.4}
-.s{font-weight:700}.s.y{color:var(--ok)}.s.m{color:var(--ma)}.s.n{color:var(--no)}.s.e{color:var(--mu)}
+.s{font-weight:700}.s.y{color:var(--ok)}.s.m{color:var(--ma)}.s.f{color:var(--fn)}.s.n{color:var(--no)}.s.e{color:var(--mu)}
 .b{display:inline-block;padding:2px 8px;border-radius:8px;font-size:.8rem;font-weight:700}
 .b.best{background:var(--best);color:var(--act)}.b.ok{background:var(--okb);color:var(--ok)}.b.maybe{background:var(--mab);color:var(--ma)}.b.open,.b.bad{color:var(--mu)}
 .top{display:flex;gap:6px;flex-wrap:wrap}.top span{background:var(--bestb);color:var(--best);padding:4px 10px;border-radius:10px;font-size:.9rem;font-weight:600}
@@ -54,7 +54,7 @@ td.dim{opacity:.4}
 .cd:disabled{opacity:.3;cursor:default}
 .cd.has{border-color:var(--ac);font-weight:700}
 .cd.y{background:var(--ok);color:var(--bg);border-color:var(--ok)}
-.cd.m{background:var(--ma);color:var(--bg);border-color:var(--ma)}
+.cd.m{background:var(--ma);color:var(--bg);border-color:var(--ma)}.cd.f{background:var(--fn);color:var(--bg);border-color:var(--fn)}
 .cd.n{background:var(--no);color:var(--bg);border-color:var(--no)}
 .cd.sel{outline:3px solid var(--ac);outline-offset:1px}
 .sl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0}
@@ -74,9 +74,9 @@ td.dim{opacity:.4}
 .cd.msel{outline:3px dashed var(--ac);outline-offset:1px}
 .multibar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;padding:10px;border:1px solid var(--ac);border-radius:12px;background:var(--bestb)}
 .vb.mv{flex:none;font-size:1rem;padding:10px 12px}
-.vb.mv.y{border-color:var(--ok);color:var(--ok)}.vb.mv.m{border-color:var(--ma);color:var(--ma)}.vb.mv.n{border-color:var(--no);color:var(--no)}
-.split{display:grid;grid-template-columns:minmax(0,380px) 1fr;gap:16px;align-items:start;margin-bottom:6px}
-.finbox{border:1px solid var(--bd);border-radius:12px;padding:12px;background:var(--bg)}
+.vb.mv.y{border-color:var(--ok);color:var(--ok)}.vb.mv.m{border-color:var(--ma);color:var(--ma)}.vb.mv.f{border-color:var(--fn);color:var(--fn)}.vb.mv.n{border-color:var(--no);color:var(--no)}
+.split{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:6px}
+.finbox{min-width:0;overflow-wrap:anywhere;border:1px solid var(--bd);border-radius:12px;padding:12px;background:var(--bg)}
 @media (max-width:640px){.split{grid-template-columns:1fr}}
 .pn{width:100%;font-size:.9rem}
 .note{font-size:.85rem;color:var(--mu);margin-top:4px;white-space:normal}
@@ -90,7 +90,7 @@ td.dim{opacity:.4}
 tr.taken td{color:var(--mu)}
 tr.taken td:first-child{text-decoration:line-through}
 tr.taken .s,tr.taken .b{opacity:.45}
-.vb.m.on{background:var(--ma);color:var(--bg);border-color:var(--ma)}
+.vb.m.on{background:var(--ma);color:var(--bg);border-color:var(--ma)}.vb.f.on{background:var(--fn);color:var(--bg);border-color:var(--fn)}
 .warn{background:var(--mab);color:var(--ma);padding:8px 12px;border-radius:10px;margin-bottom:10px;font-size:.9rem}
 .info{background:var(--bestb);color:var(--best);padding:8px 12px;border-radius:10px;margin-bottom:10px;font-size:.9rem;font-weight:600}
 .pr{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--bd)}
@@ -183,7 +183,7 @@ const dfmt=(d,full)=>{const x=new Date(d+"T12:00");return WD[x.getDay()]+", "+pa
 const dshort=d=>dfmt(d,false);
 const times=s=>s.slice(11).replace("-","–");
 const mkey=m=>m.normalize("NFD").replace(/[^a-z0-9]/gi,"").toLowerCase();
-const SYM={y:"✓",m:"?",n:"✕"};
+const SYM={y:"✓",f:"~",m:"?",n:"✕"};
 const ans=(pid,m,s)=>((votes[pid]||{})[m]||{})[s]||"";
 const isFin=(pid,m)=>!!(fin[pid]&&fin[pid][m]);
 const THX=["Maschine!","Du bisches!","Sackstarch!","Scho gschafft!","Cooli Nudle!","Absolut bäumig!","Chef!","Und scho wieder gschafft!","Let’s go!"];
@@ -195,7 +195,7 @@ const WO_PRESETS=["Bandraum","Bei Thierry zuhause"];
 const DEFNOTE={"Setprobe":"Setprobe und Bandsitzung","Synth-Session":"Ableton Set überarbeite","Vocals-Session":"Backing Vocals ahluege"};
 const whereOf=x=>x.w!==undefined?x.w:(DEFWO[x.c]||"");
 const whereFull=x=>{const w=whereOf(x);return w==="Bandraum"?"Bandraum, Zürcherstrasse 322, Winterthur":w};
-const whoLabel=(pid,s,c)=>{const n=relMembers(c).filter(m=>["y","m"].includes(ans(pid,m,s)));return n.length===MEMBERS.length?"Alle":(n.join(", ")||"-")};
+const whoLabel=(pid,s,c)=>{const n=relMembers(c).filter(m=>["y","f","m"].includes(ans(pid,m,s)));return n.length===MEMBERS.length?"Alle":(n.join(", ")||"-")};
 const genOf=(pid,m)=>(((notes[pid]||{})[m])||{})._gen||"";
 const genCard=poll=>{const l=MEMBERS.filter(m=>genOf(poll.id,m));return l.length?`<div class="card"><h2>💬 Kommentare zur ganzen Umfrage</h2>${l.map(m=>`<div class="note" style="white-space:pre-wrap"><b>${esc(m)}:</b> ${esc(genOf(poll.id,m))}</div>`).join("")}</div>`:""};
 const nk=s=>s.replace(/[^0-9a-z-]/gi,"_");
@@ -207,14 +207,15 @@ const MON=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","D
 function evalSlot(catName,pid,slot){
  const c=CATS[catName];
  const r=c.req.map(m=>ans(pid,m,slot));
- if(r.some(x=>x!=="y"&&x!=="m"))return{s:"bad",k:0};
+ if(r.some(x=>x!=="y"&&x!=="m"&&x!=="f"))return{s:"bad",k:0};
  if(r.includes("m"))return{s:"maybe",k:2};
+ if(r.includes("f"))return{s:"ok",k:2.9,soft:true};
  const o=c.opt.filter(m=>ans(pid,m,slot)==="y").length;
  return c.opt.length&&o===c.opt.length?{s:"best",k:4}:{s:"ok",k:3+(o?0.5:0)};
 }
 function evalDay(cn,pid,sl){
  const ev=sl.map(s=>({p:part(s),e:evalSlot(cn,pid,s)}));
- return{fit:ev.filter(x=>x.e.k>=3).map(x=>x.p),maybe:ev.filter(x=>x.e.k===2).map(x=>x.p),best:ev.some(x=>x.e.s==="best")};
+ return{fit:ev.filter(x=>x.e.k>=2.9).map(x=>x.p+(x.e.soft?" ~":"")),maybe:ev.filter(x=>x.e.k===2).map(x=>x.p),best:ev.some(x=>x.e.s==="best")};
 }
 function dayTxt(d){
  const f=d.fit.join(" & "),m=d.maybe.join(" & ");
@@ -374,7 +375,7 @@ async function createPoll(){
 
 /* ---------- gemeinsame Bausteine ---------- */
 const statusChips=pid=>`<div class="top">${MEMBERS.map(m=>{const d=isFin(pid,m);return `<span class="mc ${d?"d":""}">${esc(m)} ${d?"✓ fertig":"… offen"}</span>`}).join("")}</div>`;
-function whoText(pid,s,c){const rel=c?relMembers(c):MEMBERS,ys=rel.filter(m=>["y","m"].includes(ans(pid,m,s)));if(ys.length===MEMBERS.length&&ys.every(m=>ans(pid,m,s)==="y"))return "Alle";return ys.map(m=>esc(m)+" <span class='s "+ans(pid,m,s)+"'>"+SYM[ans(pid,m,s)]+"</span>").join(" · ")||"–"}
+function whoText(pid,s,c){const rel=c?relMembers(c):MEMBERS,ys=rel.filter(m=>["y","f","m"].includes(ans(pid,m,s)));if(ys.length===MEMBERS.length&&ys.every(m=>ans(pid,m,s)==="y"))return "Alle";return ys.map(m=>esc(m)+" <span class='s "+ans(pid,m,s)+"'>"+SYM[ans(pid,m,s)]+"</span>").join(" · ")||"–"}
 const pnBlock=x=>pnOpen.has(x.s)?`<div class="row" style="flex-wrap:nowrap;gap:6px"><input class="pn" maxlength="200" data-pn="${esc(x.s)}" value="${esc(x.n||"")}" placeholder="z.B. neue Songs proben" style="flex:1;min-width:0"><button class="sm" data-pnsend="${esc(x.s)}" title="Notiz speichern" style="font-size:1.1rem">➤</button></div>`:x.n?`<div class="note">📝 ${esc(x.n)} <button class="sec sm" data-pnopen="${esc(x.s)}" title="Bearbeiten">✎</button></div>`:`<button class="sec sm" data-pnopen="${esc(x.s)}">📝 Notiz hinzufügen</button>`;
 const woBlock=x=>{
  const w=whereOf(x);
@@ -387,7 +388,7 @@ function planCard(poll,editable){
  let h=`<div class="card"><div class="row between" style="margin-bottom:8px"><h2 style="margin:0">Geplante Proben</h2>${plan.length&&!admin?`<span class="row"><button class="sec sm" id="ics">📅 Kalender (.ics)</button><button class="sec sm" id="pdf">PDF herunterladen</button></span>`:""}</div>`;
  if(!plan.length)return h+`<p class="mu" style="margin:0">${editable?"Noch keine Proben gewählt. Wähle unten bei den Möglichkeiten die Termine aus, die stattfinden sollen.":"Noch keine Proben festgelegt."}</p></div>`;
  plan.forEach(x=>{
-  h+=`<div class="pr"><div class="when">${dshort(x.s.slice(0,10))}<br><span class="mu">${part(x.s)} · ${times(x.s)}</span></div>${catTag(x.c)}<span class="mu" style="flex:1">${whoText(poll.id,x.s,x.c)}${notesHtml(poll.id,x.s)}</span>${editable?`<button class="sec sm" data-unplan="${esc(x.s)}">Entfernen</button><div style="flex-basis:100%" class="row">📍 ${woBlock(x)}</div><div style="flex-basis:100%">${pnBlock(x)}</div>`:`<div class="note" style="flex-basis:100%">${whereFull(x)?"📍 "+esc(whereFull(x)):""}${x.n?"<br>📝 "+esc(x.n):""}</div>`}</div>`;
+  h+=`<div class="pr"><div class="when">${dshort(x.s.slice(0,10))}<br><span class="mu">${part(x.s)} · ${times(x.s)}</span></div>${catTag(x.c)}<span class="mu" style="flex:1">${whoText(poll.id,x.s,x.c)}${notesHtml(poll.id,x.s)}</span>${editable?`<select class="sm" data-chcat="${esc(x.s)}" title="Art der Probe ändern">${Object.keys(CATS).map(k=>`<option ${k===x.c?"selected":""}>${esc(k)}</option>`).join("")}</select><button class="sec sm" data-unplan="${esc(x.s)}">Entfernen</button><div style="flex-basis:100%" class="row">📍 ${woBlock(x)}</div><div style="flex-basis:100%">${pnBlock(x)}</div>`:`<div class="note" style="flex-basis:100%">${whereFull(x)?"📍 "+esc(whereFull(x)):""}${x.n?"<br>📝 "+esc(x.n):""}</div>`}</div>`;
  });
  return h+`</div>`;
 }
@@ -405,7 +406,7 @@ const overviewTable=(poll,days,byDay)=>{
 function slotCard(poll,s){
  const a=ans(poll.id,me,s),dis=poll.closed?"disabled":"";
  const row=(k,t)=>{const g=MEMBERS.filter(m=>ans(poll.id,m,s)===k).map(esc).join(", ");return g?`<div class="who"><span class="s ${k}">${SYM[k]}</span> ${t}: ${g}</div>`:""};
- const who=row("y","kann")+row("m","vielleicht")+row("n","kann nicht");
+ const who=row("y","kann")+row("f","falls nötig")+row("m","vielleicht")+row("n","kann nicht");
  const mine=me?noteOf(poll.id,me,s):"";
  let nb="";
  if(poll.closed)nb=notesHtml(poll.id,s);
@@ -414,12 +415,12 @@ function slotCard(poll,s){
   if(me)nb+=noteOpen.has(s)?`<div class="row" style="flex-wrap:nowrap;margin-top:8px;gap:6px"><input class="ni" maxlength="200" data-n="${esc(s)}" value="${esc(mine)}" placeholder="z.B. erst ab 20:00" style="flex:1;min-width:0;margin:0"><button class="sm" data-nsend="${esc(s)}" title="Kommentar speichern" style="font-size:1.1rem">➤</button></div>`:mine?`<div class="note">💬 <b>Ich:</b> ${esc(mine)} <button class="sec sm" data-nopen="${esc(s)}" title="Bearbeiten">✎</button></div>`:`<div style="margin-top:8px"><button class="sec sm" data-nopen="${esc(s)}">💬 Kommentar</button></div>`;
  }
  return `<div class="sc"><div class="st">${part(s)}</div><div class="mu">${times(s)}</div>
- <div class="vbs">${[["y","✓"],["m","?"],["n","✕"]].map(([k,t])=>`<button class="vb ${k} ${a===k?"on":""}" ${dis} data-s="${s}" data-v="${k}">${t}</button>`).join("")}</div>
+ <div class="vbs">${[["y","✓"],["f","~"],["m","?"],["n","✕"]].map(([k,t])=>`<button class="vb ${k} ${a===k?"on":""}" ${dis} data-s="${s}" data-v="${k}">${t}</button>`).join("")}</div>
  ${who||`<div class="mu">Noch keine Antworten</div>`}${nb}</div>`;
 }
 const dayCard=(poll,d,sl)=>{
  const cur=sl.map(s=>ans(poll.id,me,s)),dis=poll.closed?"disabled":"";
- const both=sl.length>1?`<div class="bothrow"><span class="mu" style="white-space:nowrap">Beide Slots:</span>${[["y","✓"],["m","?"],["n","✕"]].map(([k,t])=>`<button class="vb ${k} ${cur.every(x=>x===k)?"on":""}" ${dis} data-bd="${d}" data-v="${k}">${t}</button>`).join("")}</div>`:"";
+ const both=sl.length>1?`<div class="bothrow"><span class="mu" style="white-space:nowrap">Beide Slots:</span>${[["y","✓"],["f","~"],["m","?"],["n","✕"]].map(([k,t])=>`<button class="vb ${k} ${cur.every(x=>x===k)?"on":""}" ${dis} data-bd="${d}" data-v="${k}">${t}</button>`).join("")}</div>`:"";
  return `<div class="dc"><h3>${dl(d,{weekday:"long",day:"numeric",month:"long"})}</h3><div class="slots">${sl.map(s=>slotCard(poll,s)).join("")}</div>${both}</div>`};
 
 function renderPoll(app,poll){
@@ -431,16 +432,16 @@ function renderPoll(app,poll){
  if((poll.plan||[]).length)h+=planCard(poll,false);
  h+=`<div class="card"><div class="row between" style="margin-bottom:10px"><h2 style="margin:0">Deine Antworten</h2>
  <span class="row"><button class="sec sm ${view==="cal"?"on":""}" data-view="cal">Kalender</button><button class="sec sm ${view==="list"?"on":""}" data-view="list">Liste</button></span></div>
- <div class="row" style="margin-bottom:8px"><label style="margin:0;color:var(--tx)">Ich bin</label><select id="me"><option value="">– wählen –</option>${MEMBERS.map(m=>`<option ${m===me?"selected":""}>${esc(m)}</option>`).join("")}</select></div>`;
+ <div class="row" style="margin-bottom:8px"><label style="margin:0;color:var(--tx)">Hoi, wer bisch du?</label><select id="me"><option value="">– wählen –</option>${MEMBERS.map(m=>`<option ${m===me?"selected":""}>${esc(m)}</option>`).join("")}</select></div>`;
  if(!me)h+=`<div class="warn">Wähle deinen Namen, um abzustimmen.</div>`;
- h+=`<p class="mu" style="margin:0 0 8px">✓ kann · ? vielleicht · ✕ kann nicht</p>`;
+ h+=`<p class="mu" style="margin:0 0 8px">✓ kann · ~ falls nötig (lieber ein anderes Datum) · ? vielleicht · ✕ kann nicht</p>`;
 const un=me?poll.slots.filter(x=>!ans(poll.id,me,x)).length:0;
  let box="";
  if(me&&!poll.closed){
   const gv=gnDraft[poll.id]!==undefined?gnDraft[poll.id]:genOf(poll.id,me);
   const gsave=genOf(poll.id,me);
-  const gbox=gnOpen[poll.id]?`<div style="margin-bottom:10px"><textarea id="gn" maxlength="500" rows="2" style="width:100%" placeholder="z.B. Februar noch unklar (Arbeitsplan fehlt) · unter der Woche nur bis 18:00">${esc(gv)}</textarea><div class="row" style="margin-top:6px"><button class="sm" id="gnsave">Speichern</button><button class="sec sm" id="gnclose">Schliessen</button></div></div>`:`<div class="row" style="margin-bottom:10px;flex-wrap:nowrap"><button class="sec sm" id="gnopen" style="white-space:nowrap">💬 ${gsave?"Kommentar ändern":"Kommentar zur ganzen Umfrage"}</button>${gsave?`<span class="mu" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${esc(gsave)}</span>`:""}</div>`;
-  box=`<div class="finbox">${gbox}<b>Fertig?</b><p class="mu" style="margin:4px 0 8px">Erst drücken, wenn du die <b>ganze Umfrage</b> ausgefüllt hast, nicht nur einen Tag.</p>`
+  const gbox=gnOpen[poll.id]?`<div style="margin-bottom:10px"><textarea id="gn" maxlength="500" rows="2" style="width:100%" placeholder="z.B. Februar noch unklar (Arbeitsplan fehlt) · unter der Woche nur bis 18:00">${esc(gv)}</textarea><div class="row" style="margin-top:6px"><button class="sm" id="gnsave">Speichern</button><button class="sec sm" id="gnclose">Schliessen</button></div></div>`:`<div style="margin-bottom:10px"><button class="sec sm" id="gnopen">💬 ${gsave?"Kommentar ändern":"Kommentar zur ganzen Umfrage"}</button>${gsave?`<div class="mu" style="margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere">${esc(gsave)}</div>`:""}</div>`;
+  box=`<div class="finbox">${gbox}<b>Fertig?</b><p class="mu" style="margin:4px 0 8px">Bitte erst drücken, wenn du die <b>ganze Umfrage</b> ausgefüllt hast.</p>`
    +(iFin?`<div class="info">${esc(thanks())}</div><button class="sec fin" id="fin">Antworten wieder ändern</button>`
     :askFin&&un?`<div class="warn">Bei ${un} von ${poll.slots.length} Slots hast du noch nichts angewählt. Sollen diese als „kann nicht“ (✕) markiert werden?</div><button class="fin" id="finx">Ja, als ✕ markieren und abschicken</button><button class="sec fin" id="finn">Nein, leer lassen und abschicken</button><button class="sec fin" id="finb">Zurück zum Ausfüllen</button>`
     :`<button class="fin" id="fin">✓ Umfrage abschicken</button>`)+`</div>`;
@@ -451,12 +452,12 @@ const un=me?poll.slots.filter(x=>!ans(poll.id,me,x)).length:0;
    const sl=byDay[d];if(!sl)return `<button class="cd" disabled>${i}<small></small></button>`;
    const a=sl.map(s=>ans(poll.id,me,s));
    const same=a.every(x=>x===a[0]);const c=same?a[0]:"";
-   const col={y:"--ok",m:"--ma",n:"--no"};
+   const col={y:"--ok",f:"--fn",m:"--ma",n:"--no"};
    const bg=same?"":`background:linear-gradient(135deg,${a.map((x,k)=>(x?`color-mix(in srgb,var(${col[x]}) 65%,var(--card))`:"var(--bg)")+" "+(k*100/a.length)+"% "+((k+1)*100/a.length)+"%").join(",")});`;
    return `<button class="cd has ${c} ${selDay===d?"sel":""} ${multi.has(d)?"msel":""}" ${bg?`style="${bg}"`:""} data-d="${d}">${i}<small>${a.every(x=>!x)?"":a.map(x=>SYM[x]||"·").join(" ")}</small></button>`;
   });
   h+=`</div>${box}</div>`;
-  const mbar=`<div class="multibar"><b>${multi.size} Tage gewählt</b><select id="mpart"><option value="all" ${multiPart==="all"?"selected":""}>Alle Slots</option><option value="Nachmittag" ${multiPart==="Nachmittag"?"selected":""}>Nur Nachmittag</option><option value="Abend" ${multiPart==="Abend"?"selected":""}>Nur Abend</option></select>${[["y","✓ kann"],["m","? vielleicht"],["n","✕ kann nicht"]].map(([k,t])=>`<button class="vb mv ${k}" data-mv="${k}">${t}</button>`).join("")}<button class="sec sm" id="mclear">Auswahl aufheben</button></div>`;
+  const mbar=`<div class="multibar"><b>${multi.size} Tage gewählt</b><select id="mpart"><option value="all" ${multiPart==="all"?"selected":""}>Alle Slots</option><option value="Nachmittag" ${multiPart==="Nachmittag"?"selected":""}>Nur Nachmittag</option><option value="Abend" ${multiPart==="Abend"?"selected":""}>Nur Abend</option></select>${[["y","✓ kann"],["f","~ falls nötig"],["m","? vielleicht"],["n","✕ kann nicht"]].map(([k,t])=>`<button class="vb mv ${k}" data-mv="${k}">${t}</button>`).join("")}<button class="sec sm" id="mclear">Auswahl aufheben</button></div>`;
   h+=multi.size?mbar:(selDay&&byDay[selDay]?dayCard(poll,selDay,byDay[selDay]):`<p class="mu">Tippe auf einen markierten Tag, um zu antworten.</p>`);
  }else h+=box+days.map(d=>dayCard(poll,d,byDay[d])).join("");
  h+=`</div>`;
@@ -690,9 +691,9 @@ function adminCal(poll,byDay,plan){
    const pl=plan.find(x=>x.s===s);
    const btns=Object.keys(CATS).map(c=>{const e=evalSlot(c,poll.id,s),on=pl&&pl.c===c;
     const st=on?`background:var(${CATC[c]});color:var(--bg);border:2px solid var(${CATC[c]})`:`background:transparent;color:var(--tx);border:2px solid var(${CATC[c]});${e.k<2?"opacity:.4":""}`;
-    return `<button class="sm" style="${st}" data-plan="${esc(s)}" data-c="${esc(c)}">${on?"✓ ":""}${esc(c)}${e.s==="best"?" ★":e.k===2?" (evtl.)":e.k<2?" (passt nicht)":""}</button>`}).join("");
+    return `<button class="sm" style="${st}" data-plan="${esc(s)}" data-c="${esc(c)}">${on?"✓ ":""}${esc(c)}${e.s==="best"?" ★":e.soft?" (~)":e.k===2?" (evtl.)":e.k<2?" (passt nicht)":""}</button>`}).join("");
    const grp=(k,t)=>{const g=MEMBERS.filter(m=>ans(poll.id,m,s)===k).map(esc).join(", ");return g?`<div class="who"><span class="s ${k||"e"}">${SYM[k]||"–"}</span> ${t}: ${g}</div>`:""};
-   const wh=grp("y","kann")+grp("m","vielleicht")+grp("n","kann nicht")+grp("","nichts angewählt");
+   const wh=grp("y","kann")+grp("f","falls nötig")+grp("m","vielleicht")+grp("n","kann nicht")+grp("","nichts angewählt");
    return `<div class="pr"><div class="when" style="min-width:150px">${part(s)}<br><span class="mu">${times(s)}</span>${notesHtml(poll.id,s)}</div><div class="lgs">${btns}</div><div style="flex-basis:100%">${wh}</div></div>`}).join("");
  }else h+=`<p class="mu">Tippe auf einen Tag, um dort Proben zu planen.</p>`;
  return h+`</div></div>`;
@@ -720,7 +721,7 @@ function renderAdmin(app,poll){
    const p=plan.find(x=>x.s===s),mine=p&&p.c===cn;
    h+=`<tr class="${p&&!mine?"taken":""}"><td><b>${dshort(s.slice(0,10))}</b><br><span class="mu">${part(s)} · ${times(s)}</span>${notesHtml(poll.id,s)}</td>`
     +MEMBERS.map(m=>{const a=ans(poll.id,m,s),rel=c.req.includes(m)||c.opt.includes(m);return `<td class="${rel?"":"dim"}"><span class="s ${a||"e"}">${SYM[a]||"–"}</span></td>`}).join("")
-    +`<td><span class="b ${e.s}">${e.s==="best"?"★ Ideal":e.s==="ok"?"✓ Passt":"? Evtl."}</span></td>`
+    +`<td><span class="b ${e.s}">${e.s==="best"?"★ Ideal":e.s==="ok"?(e.soft?"~ Falls nötig":"✓ Passt"):"? Evtl."}</span></td>`
     +`<td><button class="${mine?"":"sec"} sm" data-plan="${esc(s)}" data-c="${esc(cn)}">${mine?"✓ Geplant":p?"Stattdessen":"Planen"}</button>${p&&!mine?`<br><span class="mu">Belegt:</span> ${catTag(p.c)}`:""}</td></tr>`;
   });
   h+=`</tbody></table></div></div>`;
@@ -743,6 +744,7 @@ function renderAdmin(app,poll){
  $("#anm").onclick=()=>{aM++;if(aM>11){aM=0;aY++}render()};
  app.querySelectorAll(".cd[data-ad]").forEach(b=>b.onclick=()=>{aDay=b.dataset.ad;render()});
  app.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>togglePlan(poll,b.dataset.plan,b.dataset.c));
+ app.querySelectorAll("[data-chcat]").forEach(e=>e.onchange=()=>{const x=plan.find(y=>y.s===e.dataset.chcat);if(x&&x.c!==e.value)togglePlan(poll,x.s,e.value)});
  app.querySelectorAll("[data-unplan]").forEach(b=>b.onclick=()=>{const x=plan.find(y=>y.s===b.dataset.unplan);if(x)togglePlan(poll,x.s,x.c)});
  const del=$("#del");
  del.onclick=()=>{if(del.dataset.ask)deletePoll(poll);else{del.dataset.ask=1;del.textContent="Wirklich löschen? Nochmal tippen"}};
