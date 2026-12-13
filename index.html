@@ -230,7 +230,7 @@ function groupDays(poll){
 
 function showWho(){
  const m=$("#whom"),others=MEMBERS.filter(n=>n!==me);
- m.innerHTML=`<div class="wm"><div class="wc"><h2>Wer bist du?</h2><p class="mu" style="margin-top:0">Wähle bitte deinen <b>eigenen</b> Namen. Deine Antworten werden darunter gespeichert.</p>${me?`<button class="fin" data-who="${esc(me)}" style="margin-bottom:12px">Ja, ich bin ${esc(me)}</button><p class="mu" style="margin:0 0 6px">Oder ich bin:</p>`:""}${others.map(n=>`<button class="${me?"sec ":""}fin" data-who="${esc(n)}" style="margin-bottom:8px">${esc(n)}</button>`).join("")}<button class="sec fin" data-who="">Nur anschauen</button></div></div>`;
+ m.innerHTML=`<div class="wm"><div class="wc"><h2>Hoi, wer bisch du?</h2><p class="mu" style="margin-top:0">Wähle bitte deinen <b>eigenen</b> Namen. Deine Antworten werden darunter gespeichert.</p>${me?`<button class="fin" data-who="${esc(me)}" style="margin-bottom:12px">Ja, ich bin ${esc(me)}</button><p class="mu" style="margin:0 0 6px">Oder ich bin:</p>`:""}${others.map(n=>`<button class="${me?"sec ":""}fin" data-who="${esc(n)}" style="margin-bottom:8px">${esc(n)}</button>`).join("")}<button class="sec fin" data-who="">Nur anschauen</button></div></div>`;
  m.querySelectorAll("[data-who]").forEach(b=>b.onclick=()=>{me=b.dataset.who;try{localStorage.setItem("mw-me",me)}catch(e){}m.innerHTML="";render()});
 }
 function bindGlobals(){
@@ -392,8 +392,10 @@ function planCard(poll,editable){
  });
  return h+`</div>`;
 }
+let ovOpen=false;
 const overviewTable=(poll,days,byDay)=>{
- let h=`<div class="card"><h2>Alle Antworten</h2><div class="scroll"><table><thead><tr><th>Tag</th>${MEMBERS.map(m=>`<th>${esc(m)}</th>`).join("")}${Object.keys(CATS).map(c=>`<th style="color:var(${CATC[c]})">● ${esc(c.split("-")[0])}</th>`).join("")}</tr></thead><tbody>`;
+ if(!ovOpen)return `<div class="card"><div class="row between"><h2 style="margin:0">Alle Antworten</h2><button class="sec sm" id="ovtog">▸ Anzeigen</button></div></div>`;
+ let h=`<div class="card"><div class="row between" style="margin-bottom:8px"><h2 style="margin:0">Alle Antworten</h2><button class="sec sm" id="ovtog">▾ Ausblenden</button></div><div class="scroll"><table><thead><tr><th>Tag</th>${MEMBERS.map(m=>`<th>${esc(m)}</th>`).join("")}${Object.keys(CATS).map(c=>`<th style="color:var(${CATC[c]})">● ${esc(c.split("-")[0])}</th>`).join("")}</tr></thead><tbody>`;
  days.forEach(d=>{
   const sl=byDay[d];
   h+=`<tr><td>${dshort(d)}</td>`+MEMBERS.map(m=>`<td>`+sl.map(s=>{const a=ans(poll.id,m,s);return `<span class="s ${a||"e"}">${sl.length>1?part(s)[0]:""}${SYM[a]||"–"}</span>`}).join(" ")+`</td>`).join("")
@@ -406,7 +408,7 @@ const overviewTable=(poll,days,byDay)=>{
 function slotCard(poll,s){
  const a=ans(poll.id,me,s),dis=poll.closed?"disabled":"";
  const row=(k,t)=>{const g=MEMBERS.filter(m=>ans(poll.id,m,s)===k).map(esc).join(", ");return g?`<div class="who"><span class="s ${k}">${SYM[k]}</span> ${t}: ${g}</div>`:""};
- const who=row("y","kann")+row("f","falls nötig")+row("m","vielleicht")+row("n","kann nicht");
+ const who=row("y","kann")+row("f","falls erforderlich")+row("m","vielleicht")+row("n","kann nicht");
  const mine=me?noteOf(poll.id,me,s):"";
  let nb="";
  if(poll.closed)nb=notesHtml(poll.id,s);
@@ -432,9 +434,9 @@ function renderPoll(app,poll){
  if((poll.plan||[]).length)h+=planCard(poll,false);
  h+=`<div class="card"><div class="row between" style="margin-bottom:10px"><h2 style="margin:0">Deine Antworten</h2>
  <span class="row"><button class="sec sm ${view==="cal"?"on":""}" data-view="cal">Kalender</button><button class="sec sm ${view==="list"?"on":""}" data-view="list">Liste</button></span></div>
- <div class="row" style="margin-bottom:8px"><label style="margin:0;color:var(--tx)">Hoi, wer bisch du?</label><select id="me"><option value="">– wählen –</option>${MEMBERS.map(m=>`<option ${m===me?"selected":""}>${esc(m)}</option>`).join("")}</select></div>`;
+ <div class="row" style="margin-bottom:8px"><label style="margin:0;color:var(--tx)">Ich bin</label><select id="me"><option value="">– wählen –</option>${MEMBERS.map(m=>`<option ${m===me?"selected":""}>${esc(m)}</option>`).join("")}</select></div>`;
  if(!me)h+=`<div class="warn">Wähle deinen Namen, um abzustimmen.</div>`;
- h+=`<p class="mu" style="margin:0 0 8px">✓ kann · ~ falls nötig (lieber ein anderes Datum) · ? vielleicht · ✕ kann nicht</p>`;
+ h+=`<p class="mu" style="margin:0 0 8px">✓ kann · ~ falls erforderlich · ? vielleicht · ✕ kann nicht</p>`;
 const un=me?poll.slots.filter(x=>!ans(poll.id,me,x)).length:0;
  let box="";
  if(me&&!poll.closed){
@@ -447,7 +449,7 @@ const un=me?poll.slots.filter(x=>!ans(poll.id,me,x)).length:0;
     :`<button class="fin" id="fin">✓ Umfrage abschicken</button>`)+`</div>`;
  }
  if(view==="cal"){
-  h+=`<div class="split"><div><div class="row" style="margin-bottom:8px"><button class="sec sm ${multiMode?"on":""}" id="mmode">▦ Mehrere Tage wählen</button><span class="mu">${multiMode?"Tage antippen":"oder ziehen / Shift + Klick / Strg + Klick"}</span></div><div class="row between" style="max-width:380px;margin-bottom:6px"><button class="sec sm" id="pm">‹</button><b>${esc(monthName(calY,calM))}</b><button class="sec sm" id="nm">›</button></div>`;
+  h+=`<div class="row" style="margin-bottom:8px"><button class="sec sm ${multiMode?"on":""}" id="mmode">▦ Mehrere Tage wählen</button><span class="mu">${multiMode?"Tage antippen":"oder ziehen / Shift + Klick / Strg + Klick"}</span></div><div class="split"><div><div class="row between" style="max-width:380px;margin-bottom:6px"><button class="sec sm" id="pm">‹</button><b>${esc(monthName(calY,calM))}</b><button class="sec sm" id="nm">›</button></div>`;
   h+=monthGrid(calY,calM,(d,i)=>{
    const sl=byDay[d];if(!sl)return `<button class="cd" disabled>${i}<small></small></button>`;
    const a=sl.map(s=>ans(poll.id,me,s));
@@ -457,7 +459,7 @@ const un=me?poll.slots.filter(x=>!ans(poll.id,me,x)).length:0;
    return `<button class="cd has ${c} ${selDay===d?"sel":""} ${multi.has(d)?"msel":""}" ${bg?`style="${bg}"`:""} data-d="${d}">${i}<small>${a.every(x=>!x)?"":a.map(x=>SYM[x]||"·").join(" ")}</small></button>`;
   });
   h+=`</div>${box}</div>`;
-  const mbar=`<div class="multibar"><b>${multi.size} Tage gewählt</b><select id="mpart"><option value="all" ${multiPart==="all"?"selected":""}>Alle Slots</option><option value="Nachmittag" ${multiPart==="Nachmittag"?"selected":""}>Nur Nachmittag</option><option value="Abend" ${multiPart==="Abend"?"selected":""}>Nur Abend</option></select>${[["y","✓ kann"],["f","~ falls nötig"],["m","? vielleicht"],["n","✕ kann nicht"]].map(([k,t])=>`<button class="vb mv ${k}" data-mv="${k}">${t}</button>`).join("")}<button class="sec sm" id="mclear">Auswahl aufheben</button></div>`;
+  const mbar=`<div class="multibar"><b>${multi.size} Tage gewählt</b><select id="mpart"><option value="all" ${multiPart==="all"?"selected":""}>Alle Slots</option><option value="Nachmittag" ${multiPart==="Nachmittag"?"selected":""}>Nur Nachmittag</option><option value="Abend" ${multiPart==="Abend"?"selected":""}>Nur Abend</option></select>${[["y","✓ kann"],["f","~ falls erforderlich"],["m","? vielleicht"],["n","✕ kann nicht"]].map(([k,t])=>`<button class="vb mv ${k}" data-mv="${k}">${t}</button>`).join("")}<button class="sec sm" id="mclear">Auswahl aufheben</button></div>`;
   h+=multi.size?mbar:(selDay&&byDay[selDay]?dayCard(poll,selDay,byDay[selDay]):`<p class="mu">Tippe auf einen markierten Tag, um zu antworten.</p>`);
  }else h+=box+days.map(d=>dayCard(poll,d,byDay[d])).join("");
  h+=`</div>`;
@@ -613,8 +615,8 @@ async function exportPdf(poll){
    t+=5.5*k;
    if(al.length){if(d){doc.setFont("helvetica","bold");doc.setFontSize(10*k);doc.setTextColor(0)}al.forEach(l=>{if(d)doc.text(l,M+6,y+t);t+=4.8*k});t+=1.2*k}
    if(d){doc.setFont("helvetica","normal");doc.setFontSize(10*k);doc.setTextColor(0)}
-   if(wh){if(d)doc.text(wh,M+6,y+t);t+=4.8*k}
    dab.forEach(l=>{if(d)doc.text(l,M+6,y+t);t+=4.8*k});
+   if(wh){if(d)doc.text(wh,M+6,y+t);t+=4.8*k}
    if(cm.length){t+=1.5*k;if(d){doc.setFont("helvetica","normal");doc.setFontSize(9*k);doc.setTextColor(100)}cm.forEach(l=>{if(d)doc.text(l,M+6,y+t);t+=4.3*k})}
    return t+1*k;
   };
@@ -693,7 +695,7 @@ function adminCal(poll,byDay,plan){
     const st=on?`background:var(${CATC[c]});color:var(--bg);border:2px solid var(${CATC[c]})`:`background:transparent;color:var(--tx);border:2px solid var(${CATC[c]});${e.k<2?"opacity:.4":""}`;
     return `<button class="sm" style="${st}" data-plan="${esc(s)}" data-c="${esc(c)}">${on?"✓ ":""}${esc(c)}${e.s==="best"?" ★":e.soft?" (~)":e.k===2?" (evtl.)":e.k<2?" (passt nicht)":""}</button>`}).join("");
    const grp=(k,t)=>{const g=MEMBERS.filter(m=>ans(poll.id,m,s)===k).map(esc).join(", ");return g?`<div class="who"><span class="s ${k||"e"}">${SYM[k]||"–"}</span> ${t}: ${g}</div>`:""};
-   const wh=grp("y","kann")+grp("f","falls nötig")+grp("m","vielleicht")+grp("n","kann nicht")+grp("","nichts angewählt");
+   const wh=grp("y","kann")+grp("f","falls erforderlich")+grp("m","vielleicht")+grp("n","kann nicht")+grp("","nichts angewählt");
    return `<div class="pr"><div class="when" style="min-width:150px">${part(s)}<br><span class="mu">${times(s)}</span>${notesHtml(poll.id,s)}</div><div class="lgs">${btns}</div><div style="flex-basis:100%">${wh}</div></div>`}).join("");
  }else h+=`<p class="mu">Tippe auf einen Tag, um dort Proben zu planen.</p>`;
  return h+`</div></div>`;
@@ -721,16 +723,17 @@ function renderAdmin(app,poll){
    const p=plan.find(x=>x.s===s),mine=p&&p.c===cn;
    h+=`<tr class="${p&&!mine?"taken":""}"><td><b>${dshort(s.slice(0,10))}</b><br><span class="mu">${part(s)} · ${times(s)}</span>${notesHtml(poll.id,s)}</td>`
     +MEMBERS.map(m=>{const a=ans(poll.id,m,s),rel=c.req.includes(m)||c.opt.includes(m);return `<td class="${rel?"":"dim"}"><span class="s ${a||"e"}">${SYM[a]||"–"}</span></td>`}).join("")
-    +`<td><span class="b ${e.s}">${e.s==="best"?"★ Ideal":e.s==="ok"?(e.soft?"~ Falls nötig":"✓ Passt"):"? Evtl."}</span></td>`
+    +`<td><span class="b ${e.s}">${e.s==="best"?"★ Ideal":e.s==="ok"?(e.soft?"~ Falls erforderlich":"✓ Passt"):"? Evtl."}</span></td>`
     +`<td><button class="${mine?"":"sec"} sm" data-plan="${esc(s)}" data-c="${esc(cn)}">${mine?"✓ Geplant":p?"Stattdessen":"Planen"}</button>${p&&!mine?`<br><span class="mu">Belegt:</span> ${catTag(p.c)}`:""}</td></tr>`;
   });
   h+=`</tbody></table></div></div>`;
  });
- h+=overviewTable(poll,days,byDay);
  h+=adminCal(poll,byDay,plan);
+ h+=overviewTable(poll,days,byDay);
  app.innerHTML=h;
  $("#back").onclick=()=>location.hash="";
  $("#topoll").onclick=()=>location.hash="p-"+poll.id;
+ const ot=$("#ovtog");if(ot)ot.onclick=()=>{ovOpen=!ovOpen;render()};
  $("#close").onclick=()=>setClosed(poll,!poll.closed);
  const pb=$("#pdf");if(pb)pb.onclick=()=>exportPdf(poll);
  const ib=$("#ics");if(ib)ib.onclick=()=>exportIcs(poll);
