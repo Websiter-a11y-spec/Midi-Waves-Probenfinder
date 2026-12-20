@@ -613,7 +613,7 @@ async function exportPdf(poll){
   const dateT=lat(dfmt(x.s.slice(0,10),true)),timeT=lat(part(x.s)+", "+times(x.s).replace("–","-"));
   const rel=relMembers(x.c),wh=whereFull(x)?lat("Wo: "+whereFull(x)):"";
   doc.setFont("helvetica","normal");doc.setFontSize(10*k);
-  const dab=doc.splitTextToSize(lat("Wer: "+whoLabel(pid,x.s,x.c,x.ex)),W-12);
+  const dab=doc.splitTextToSize(lat("Wer: "+((w=>w==="Alle"?"Alle":w==="-"?"Thierry":w+", Thierry")(whoLabel(pid,x.s,x.c,x.ex)))),W-12);
   doc.setFont("helvetica","bold");
   const al=x.n?doc.splitTextToSize(lat(x.n),W-12):[];
   doc.setFont("helvetica","normal");doc.setFontSize(9*k);
@@ -695,15 +695,18 @@ const catTag=c=>`<span class="tag" style="background:var(${CATC[c]||"--best"});c
 const dotSt=(c,k)=>k?`background:var(${CATC[c]})`:`border:2px solid var(${CATC[c]})`;
 let aY=0,aM=0,aDay=null,aId=null;
 const gapList=plan=>{
- const ds=[...new Set(plan.map(x=>x.s.slice(0,10)))].sort();
+ const it=plan.slice().sort((a,b)=>a.s.localeCompare(b.s));
  let h=`<div class="finbox"><b>Abstand zwischen Proben</b>`;
- if(ds.length<2)return h+`<p class="mu" style="margin:6px 0 0">Ab zwei geplanten Tagen siehst du hier die Abstände.</p></div>`;
+ if(it.length<2)return h+`<p class="mu" style="margin:6px 0 0">Ab zwei geplanten Proben siehst du hier die Abstände.</p></div>`;
  const U=d=>Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10));
- for(let i=1;i<ds.length;i++){
-  const n=Math.round((U(ds[i])-U(ds[i-1]))/864e5),w=Math.floor(n/7),r=n%7;
-  const t=n<7?n+(n===1?" Tag":" Tage"):w+(w===1?" Woche":" Wochen")+(r?" "+r+(r===1?" Tag":" Tage"):"");
-  h+=`<div style="margin-top:8px"><span class="mu">${dshort(ds[i-1])} → ${dshort(ds[i])}</span><br><b>${t}</b></div>`;
- }
+ it.forEach((x,i)=>{
+  if(i){
+   const n=Math.round((U(x.s.slice(0,10))-U(it[i-1].s.slice(0,10)))/864e5),w=Math.floor(n/7),r=n%7;
+   const t=n===0?"am selben Tag":n<7?n+(n===1?" Tag":" Tage"):w+(w===1?" Woche":" Wochen")+(r?" "+r+(r===1?" Tag":" Tage"):"");
+   h+=`<div class="mu" style="margin:4px 0 4px 6px;padding-left:10px;border-left:2px solid var(--bd)">↓ <b style="color:var(--tx)">${t}</b></div>`;
+  }
+  h+=`<div class="row" style="gap:8px;margin-top:${i?0:8}px">${catTag(x.c)}<span>${dshort(x.s.slice(0,10))}</span></div>`;
+ });
  return h+`</div>`;
 };
 function adminCal(poll,byDay,plan){
