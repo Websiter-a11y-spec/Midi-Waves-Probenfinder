@@ -161,6 +161,8 @@ function makeDb(){
  })};
 }
 const MEMBERS=["Dave","Jan","Chobben","Joaquín"];
+const WD_RANK={"Setprobe":[6,0,5,2,3,4,1],"Vocals-Session":[6,0,5,2,3,4,1],"Synth-Session":[2,3,5,6,0,4,1]};
+const wdRank=(cn,s)=>{const o=WD_RANK[cn]||[],i=o.indexOf(new Date(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10)).getDay());return i<0?9:i};
 const CATS={
  "Setprobe":{req:["Dave"],opt:MEMBERS.filter(m=>m!=="Dave"),min:1,desc:"Dave muss können, dazu mindestens ein weiteres Mitglied. Ideal: alle"},
  "Synth-Session":{req:["Dave"],opt:["Jan"],desc:"Dave muss können, ideal ist Dave + Jan"},
@@ -439,7 +441,6 @@ function renderPoll(app,poll){
  const iFin=me&&isFin(poll.id,me);
  let h=`<div class="row between" style="margin-bottom:12px"><button class="sec sm" id="back">‹ Alle Umfragen</button>${admin?`<span class="row"><button class="sec sm" id="copy">🔗 Link kopieren</button><button class="sec sm" id="toadmin">Auswertung & Planung ›</button>${(poll.plan||[]).length?`<button class="sm" id="pdf">📄 PDF exportieren</button><button class="sm" id="ics">📅 Kalender (.ics)</button>`:""}<button class="sec sm" id="close">${poll.closed?"Wieder öffnen":"Umfrage abschliessen"}</button></span>`:""}</div>`;
  h+=`<div class="card"><h2>${esc(poll.title)}</h2>${poll.closed?`<div class="info">Diese Umfrage ist abgeschlossen.</div>`:""}${statusChips(poll.id)}</div>`;
- if((poll.plan||[]).length)h+=planCard(poll,false);
  h+=`<div class="card"><div class="row between" style="margin-bottom:10px"><h2 style="margin:0">Deine Antworten</h2>
  <span class="row"><button class="sec sm ${view==="cal"?"on":""}" data-view="cal">Kalender</button><button class="sec sm ${view==="list"?"on":""}" data-view="list">Liste</button></span></div>
  <div class="row" style="margin-bottom:8px"><label style="margin:0;color:var(--tx)">Ich bin</label><select id="me"><option value="">– wählen –</option>${MEMBERS.map(m=>`<option ${m===me?"selected":""}>${esc(m)}</option>`).join("")}</select></div>`;
@@ -569,8 +570,9 @@ const lat=t=>String(t).replace(/[^\x20-\xFF]/g,"").replace(/\s+/g," ").trim();
 const icsEsc=t=>String(t).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");
 const icsFold=l=>{let o="";while(l.length>72){o+=l.slice(0,72)+"\r\n ";l=l.slice(72)}return o+l};
 async function exportIcs(poll){
- const plan=poll.plan||[];
- if(!plan.length)return toast("Noch keine Proben geplant");
+ const todayS=fmtD(new Date()),all=poll.plan||[],plan=all.filter(x=>x.s.slice(0,10)>=todayS);
+ if(!all.length)return toast("Noch keine Proben geplant");
+ if(!plan.length)return toast("Keine kommenden Proben im Plan");
  const dlp=LOCALDL;
  if(!dlp)return toast("Export ist hier nicht verfügbar");
  const ds=d=>d.replace(/-/g,""),tt=t=>t.replace(":","")+"00";
@@ -605,8 +607,9 @@ async function exportPdf(poll){
  doc.setFont("helvetica","normal");doc.setFontSize(10);doc.setTextColor(110);
  doc.text("Stand: "+new Date().toLocaleDateString("de-CH"),M,29);
  const Y0=37,YMAX=283;
+ const todayS=fmtD(new Date());
  const entry=(x,k)=>{
-  const c=PDFC[x.c]||[100,100,100];
+  const past=x.s.slice(0,10)<todayS,c=PDFC[x.c]||[100,100,100];
   const dateT=lat(dfmt(x.s.slice(0,10),true)),timeT=lat(part(x.s)+", "+times(x.s).replace("–","-"));
   const rel=relMembers(x.c),wh=whereFull(x)?lat("Wo: "+whereFull(x)):"";
   doc.setFont("helvetica","normal");doc.setFontSize(10*k);
@@ -617,9 +620,9 @@ async function exportPdf(poll){
   const cm=[];rel.forEach(m=>{const t=noteOf(pid,m,x.s);if(t)doc.splitTextToSize(lat(m+": "+t),W-12).forEach(l=>cm.push(l))});
   const lay=(d,y)=>{
    let t=7*k;
-   if(d){doc.setFont("helvetica","bold");doc.setFontSize(12*k);doc.setTextColor(0);doc.text(dateT,M+6,y+t);doc.text(timeT,M+W-4,y+t,{align:"right"})}
+   if(d){doc.setFont("helvetica","bold");doc.setFontSize(12*k);doc.setTextColor(past?140:0);doc.text(dateT,M+6,y+t);doc.text(timeT,M+W-4,y+t,{align:"right"});if(past){doc.setDrawColor(110);doc.setLineWidth(0.4);const ly=y+t-1.5*k;doc.line(M+6,ly,M+6+doc.getTextWidth(dateT),ly);doc.line(M+W-4-doc.getTextWidth(timeT),ly,M+W-4,ly)}}
    t+=6*k;
-   if(d){doc.setFont("helvetica","bold");doc.setFontSize(10*k);doc.setTextColor(c[0],c[1],c[2]);doc.text(lat(x.c),M+6,y+t)}
+   if(d){doc.setFont("helvetica","bold");doc.setFontSize(10*k);if(past)doc.setTextColor(140);else doc.setTextColor(c[0],c[1],c[2]);doc.text(lat(x.c),M+6,y+t);if(past){const ly=y+t-1.2*k;doc.line(M+6,ly,M+6+doc.getTextWidth(lat(x.c)),ly)}}
    t+=5.5*k;
    if(al.length){if(d){doc.setFont("helvetica","bold");doc.setFontSize(10*k);doc.setTextColor(0)}al.forEach(l=>{if(d)doc.text(l,M+6,y+t);t+=4.8*k});t+=1.2*k}
    if(d){doc.setFont("helvetica","normal");doc.setFontSize(10*k);doc.setTextColor(0)}
@@ -743,7 +746,7 @@ function renderAdmin(app,poll){
  Object.keys(CATS).forEach(cn=>{
   const c=CATS[cn],rows=[];
   days.forEach(d=>byDay[d].forEach(s=>{const e=evalSlot(cn,poll.id,s);if(e.k>=2)rows.push({s,e})}));
-  rows.sort((a,b)=>b.e.k-a.e.k||a.s.localeCompare(b.s));
+  rows.sort((a,b)=>Math.round(b.e.k*1000)-Math.round(a.e.k*1000)||wdRank(cn,a.s)-wdRank(cn,b.s)||a.s.localeCompare(b.s));
   h+=`<div class="card" style="border-left:5px solid var(${CATC[cn]})"><div class="row between"><h2 style="margin:0"><i class="dot" style="background:var(${CATC[cn]})"></i> ${esc(cn)}</h2>${rows.length?`<button class="sec sm" data-cat="${esc(cn)}">${catOpen[cn]?"▾ Ausblenden":"▸ Anzeigen"}</button>`:""}</div><p class="mu" style="margin:6px 0 8px">${esc(c.desc)} · ${rows.length} Möglichkeit${rows.length===1?"":"en"}</p>`;
   if(!rows.length){h+=`<p class="mu" style="margin:0">Kein passender Termin.</p></div>`;return}
   if(!catOpen[cn]){h+=`</div>`;return}
