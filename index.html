@@ -278,6 +278,7 @@ function renderList(app){
  let h="";
  if(admin)h+=`<div class="card" id="create"></div>`;
  h+=`<h2>Umfragen</h2>`;
+ if(admin)h+=`<div class="row" style="margin-bottom:10px"><button class="sec sm" id="bk">💾 Alles sichern</button><button class="sec sm" id="rs">📥 Sicherung einspielen</button><input type="file" id="rsf" accept=".json,application/json" hidden></div>`;
  if(!polls.length)h+=`<p class="mu">Noch keine Umfragen.${admin?"":" Der Admin legt sie an."}</p>`;
  polls.slice().sort((a,b)=>b.createdAt-a.createdAt).forEach(p=>{
   const n=MEMBERS.filter(m=>isFin(p.id,m)).length;
@@ -286,9 +287,10 @@ function renderList(app){
  app.innerHTML=h;
  app.querySelectorAll(".pl").forEach(e=>e.onclick=()=>location.hash=(admin&&e.dataset.closed==="1"?"a-":"p-")+e.dataset.id);
  app.querySelectorAll("[data-del]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();if(b.dataset.ask){const q=polls.find(x=>x.id===b.dataset.del);if(q)deletePoll(q)}else{b.dataset.ask=1;b.textContent="Wirklich löschen?"}});
- if(admin)renderCreate();
+ if(admin){$("#bk").onclick=backupAll;$("#rs").onclick=()=>$("#rsf").click();$("#rsf").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)restoreFile(f)};renderCreate()}
 }
 
+let votesReady=false;
 let draft={sel:[],y:new Date().getFullYear(),m:new Date().getMonth()};
 function autoTitle(){
  if(!draft.sel.length)return "Proben";
@@ -300,7 +302,9 @@ const isWe=d=>[0,6].includes(new Date(d+"T12:00").getDay());
 const isSat=d=>new Date(d+"T12:00").getDay()===6;
 const aft=d=>({d,f:"13:00",t:isWe(d)?"17:30":"17:00"});
 const eve=d=>({d,f:"19:00",t:isSat(d)?"23:00":"22:00"});
-function defSlots(d){return isSat(d)?[aft(d),eve(d)]:[isWe(d)?aft(d):eve(d)]}
+let draftTpl=null,draftTplName="";
+function defSlots(d){
+ if(draftTpl){const t=draftTpl[new Date(d+"T12:00").getDay()];if(t&&t.length)return t.map(x=>({d,f:x.f,t:x.t}))}return isSat(d)?[aft(d),eve(d)]:[isWe(d)?aft(d):eve(d)]}
 const sortSel=()=>draft.sel.sort((a,b)=>a.d.localeCompare(b.d)||a.f.localeCompare(b.f));
 function monthGrid(y,m,cellFn){
  const off=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate();
@@ -320,6 +324,7 @@ function renderCreate(){
  const box=$("#create");if(!box)return;
  const today=fmtD(new Date()),on=new Set(draft.sel.map(x=>x.d));
  let h=`<h2>Neue Umfrage</h2>
+ ${draftTpl?`<div class="info" style="margin-bottom:8px">Nächste Runde: Zeiten aus «${esc(draftTplName)}» übernommen. Wähle die neuen Tage. <button class="sec sm" id="tplx">Standardzeiten</button></div>`:""}
  <label>Mögliche Tage im Kalender wählen <span style="font-weight:400">(antippen, ziehen oder Shift + Klick)</span></label>
  <div class="row between" style="max-width:380px;margin-bottom:6px"><button class="sec sm" id="pm">‹</button><b>${esc(monthName(draft.y,draft.m))}</b><button class="sec sm" id="nm">›</button></div>
  ${monthGrid(draft.y,draft.m,(d,i)=>`<button type="button" class="cd ${on.has(d)?"on":""}" data-d="${d}" ${d<today?"disabled":""}>${i}</button>`)}`;
@@ -329,6 +334,7 @@ function renderCreate(){
   draft.sel.forEach((x,i)=>{h+=`<div class="sl"><b>${dshort(x.d)}</b><input type="time" data-i="${i}" data-k="f" value="${x.f}"><span>–</span><input type="time" data-i="${i}" data-k="t" value="${x.t}"><button class="sec sm" data-add="${i}" title="Weiteren Slot am selben Tag">+</button><button class="sec sm" data-rm="${i}">✕</button></div>`});
  }
  box.innerHTML=h;
+ const tx=$("#tplx");if(tx)tx.onclick=()=>{draftTpl=null;draftTplName="";draft.sel=[];renderCreate()};
  $("#pm").onclick=()=>{draft.m--;if(draft.m<0){draft.m=11;draft.y--}renderCreate()};
  $("#nm").onclick=()=>{draft.m++;if(draft.m>11){draft.m=0;draft.y++}renderCreate()};
  box.querySelectorAll(".cd[data-d]").forEach(b=>{
@@ -376,7 +382,7 @@ async function createPoll(){
  const id=Date.now().toString(36);
  try{
   await db.collection("polls").doc(id).set({title:autoTitle(),slots,createdAt:Date.now(),closed:false,plan:[]});
-  draft.sel=[];
+  draft.sel=[];draftTpl=null;draftTplName="";
   location.hash="p-"+id;
   showShare(id);
  }catch(e){toast("Speichern nicht möglich")}
@@ -446,6 +452,11 @@ function renderPoll(app,poll){
  <div class="row" style="margin-bottom:8px"><label style="margin:0;color:var(--tx)">Ich bin</label><select id="me"><option value="">– wählen –</option>${MEMBERS.map(m=>`<option ${m===me?"selected":""}>${esc(m)}</option>`).join("")}</select></div>`;
  if(!me)h+=`<div class="warn">Wähle deinen Namen, um abzustimmen.</div>`;
  h+=`<p class="mu" style="margin:0 0 8px">✓ kann · ~ falls erforderlich · ? vielleicht · ✕ kann nicht</p>`;
+ if(me&&!poll.closed){
+  h+=`<div class="row" style="margin-bottom:8px"><button class="sec sm" id="stdedit">📅 Meine Standardwoche</button>${hasStd(me)?`<button class="sec sm" id="stdapply">Standardwoche eintragen</button>`:""}</div>`;
+  const fk="mw-stdapp-"+poll.id+"-"+me;let seen=false;try{seen=!!localStorage.getItem(fk)}catch(e){}
+  if(votesReady&&hasStd(me)&&!seen&&!Object.keys((votes[poll.id]||{})[me]||{}).length){try{localStorage.setItem(fk,"1")}catch(e){}setTimeout(()=>{if(applyStd(poll,true))toast("Deine Standardwoche wurde eingetragen. Bitte kurz prüfen.")},0)}
+ }
 const un=me?poll.slots.filter(x=>!ans(poll.id,me,x)).length:0;
  let box="";
  if(me&&!poll.closed){
@@ -474,6 +485,7 @@ const un=me?poll.slots.filter(x=>!ans(poll.id,me,x)).length:0;
  h+=`</div>`;
  app.innerHTML=h;
  $("#back").onclick=()=>location.hash="";
+ const se=$("#stdedit");if(se)se.onclick=stdEditor;const sa=$("#stdapply");if(sa)sa.onclick=()=>{const n=applyStd(poll);if(n)toast(n+" Felder aus deiner Standardwoche eingetragen")};
  $("#me").onchange=e=>{me=e.target.value;try{localStorage.setItem("mw-me",me)}catch(x){}render()};
  const gn=$("#gn");if(gn){gn.oninput=()=>{gnDraft[poll.id]=gn.value};gn.onchange=()=>{setGen(poll,gn.value);delete gnDraft[poll.id]};$("#gnsave").onclick=()=>{setGen(poll,gn.value);delete gnDraft[poll.id];gnOpen[poll.id]=false;toast("Kommentar gespeichert");render()};$("#gnclose").onclick=()=>{gnOpen[poll.id]=false;delete gnDraft[poll.id];render()}}
  const go=$("#gnopen");if(go)go.onclick=()=>{gnOpen[poll.id]=true;render();const e=$("#gn");if(e)e.focus()}
@@ -611,7 +623,7 @@ async function exportPdf(poll){
  const entry=(x,k)=>{
   const past=x.s.slice(0,10)<todayS,c=PDFC[x.c]||[100,100,100];
   const dateT=lat(dfmt(x.s.slice(0,10),true)),timeT=lat(part(x.s)+", "+times(x.s).replace("–","-"));
-  const rel=relMembers(x.c),wh=whereFull(x)?lat("Wo: "+whereFull(x)):"";
+  const rel=relMembers(x.c),wh=whereOf(x)?lat("Wo: "+whereOf(x)):"";
   doc.setFont("helvetica","normal");doc.setFontSize(10*k);
   const dab=doc.splitTextToSize(lat("Wer: "+((w=>w==="Alle"?"Alle":w==="-"?"Thierry":w+", Thierry")(whoLabel(pid,x.s,x.c,x.ex)))),W-12);
   doc.setFont("helvetica","bold");
@@ -651,7 +663,79 @@ async function deletePoll(poll){
   location.hash="";
  }catch(e){toast("Löschen nicht möglich")}
 }
+function askConfirm(text,okLabel){
+ return new Promise(res=>{
+  const old=document.getElementById("cfm");if(old)old.remove();
+  const m=document.createElement("div");m.className="mo";m.id="cfm";
+  m.innerHTML=`<div><h2 style="margin-top:0">${esc(text)}</h2><div class="row" style="gap:8px;margin-top:12px"><button id="cfy">${esc(okLabel||"Ja")}</button><button class="sec" id="cfn">Abbrechen</button></div></div>`;
+  document.body.appendChild(m);
+  const done=v=>{m.remove();res(v)};
+  m.querySelector("#cfy").onclick=()=>done(true);m.querySelector("#cfn").onclick=()=>done(false);
+  m.onclick=e=>{if(e.target===m)done(false)};
+ });
+}
+async function backupAll(){
+ try{
+  let rows=[],off=0;
+  for(;;){const r=await sbApi("docs?select=collection,id,data&order=collection,id&limit=1000&offset="+off);rows=rows.concat(r||[]);if(!r||r.length<1000)break;off+=1000}
+  const blob=new Blob([JSON.stringify({app:"midiwaves-probenfinder",exported:new Date().toISOString(),rows},null,1)],{type:"application/json"});
+  await LOCALDL.save({filename:"probenfinder-sicherung-"+fmtD(new Date())+".json",data:blob});
+  toast("Sicherung heruntergeladen ("+rows.length+" Einträge)");
+ }catch(e){toast("Sicherung nicht möglich")}
+}
+async function restoreFile(file){
+ try{
+  const j=JSON.parse(await file.text());
+  const rows=Array.isArray(j)?j:j.rows;
+  if(!Array.isArray(rows)||!rows.length||rows.some(r=>!r||!r.collection||!r.id||typeof r.data!=="object"))return toast("Das ist keine gültige Sicherung");
+  if(!(await askConfirm(rows.length+" Einträge einspielen? Gleiche Einträge werden überschrieben.","Ja, einspielen")))return;
+  for(let i=0;i<rows.length;i+=100){
+   const b=rows.slice(i,i+100).map(r=>({collection:r.collection,id:r.id,data:r.data}));
+   await sbApi("docs?on_conflict=collection,id",{method:"POST",headers:Object.assign({},SBH,{Prefer:"resolution=merge-duplicates,return=minimal"}),body:JSON.stringify(b)});
+  }
+  toast("Sicherung eingespielt");setTimeout(()=>location.reload(),900);
+ }catch(e){toast("Einspielen nicht möglich")}
+}
+function nextRound(poll){
+ const tpl={};
+ poll.slots.forEach(x=>{const w=new Date(x.slice(0,10)+"T12:00").getDay(),f=x.slice(11,16),t=x.slice(17,22);(tpl[w]=tpl[w]||[]);if(!tpl[w].some(y=>y.f===f))tpl[w].push({f,t})});
+ Object.keys(tpl).forEach(w=>tpl[w].sort((a,b)=>a.f.localeCompare(b.f)));
+ draftTpl=tpl;draftTplName=poll.title;draft.sel=[];
+ const last=poll.slots.map(x=>x.slice(0,10)).sort().pop(),ld=new Date(last+"T12:00"),now=new Date();
+ let y=ld.getFullYear(),m=ld.getMonth()+1;if(m>11){m=0;y++}
+ if(y<now.getFullYear()||(y===now.getFullYear()&&m<now.getMonth())){y=now.getFullYear();m=now.getMonth()}
+ draft.y=y;draft.m=m;
+ location.hash="";render();
+ setTimeout(()=>{const c=$("#create");if(c)c.scrollIntoView({behavior:"smooth",block:"start"})},50);
+ toast("Zeiten übernommen. Wähle die neuen Tage.");
+}
+const getStd=m=>{try{return JSON.parse(localStorage.getItem("mw-std-"+m)||"{}")}catch(e){return{}}};
+const hasStd=m=>!!m&&Object.keys(getStd(m)).length>0;
+const stdKey=x=>new Date(x.slice(0,10)+"T12:00").getDay()+"-"+(x.slice(11,16)<"17:00"?"A":"E");
+function applyStd(poll,silent){
+ if(!me||poll.closed)return 0;
+ const t=getStd(me),a=Object.assign({},(votes[poll.id]||{})[me]||{});let n=0;
+ poll.slots.forEach(x=>{const v=t[stdKey(x)];if(v&&!a[x]){a[x]=v;n++}});
+ if(!n){if(!silent)toast("Nichts einzutragen: alles ist schon beantwortet");return 0}
+ votes[poll.id]=Object.assign({},votes[poll.id],{[me]:a});render();saveVote(poll);
+ return n;
+}
+function stdEditor(){
+ const old=document.getElementById("stdm");if(old)old.remove();
+ const cur=Object.assign({},getStd(me)),order=[1,2,3,4,5,6,0],names=["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"],cyc=["","y","f","m","n"];
+ const m=document.createElement("div");m.className="mo";m.id="stdm";
+ const draw=()=>{
+  m.innerHTML=`<div><h2 style="margin-top:0">Meine Standardwoche</h2><div class="mu" style="margin-bottom:8px">Tippe ein Feld mehrmals: leer, ✓, ~, ?, ✕. Neue Umfragen füllen sich damit vor. Du korrigierst nur Ausnahmen. Gespeichert wird auf diesem Gerät.</div><table style="width:100%;border-collapse:collapse"><tr><th></th><th>Nachmittag</th><th>Abend</th></tr>${order.map((w,i)=>`<tr><td style="padding:4px 6px 4px 0">${names[i]}</td>${["A","E"].map(p=>{const v=cur[w+"-"+p]||"";return `<td style="padding:3px"><button class="vb ${v} ${v?"on":""}" data-k="${w}-${p}" style="width:100%">${v?SYM[v]:"–"}</button></td>`}).join("")}</tr>`).join("")}</table><div class="row" style="gap:8px;margin-top:12px"><button id="stds">Speichern</button><button class="sec" id="stdc">Abbrechen</button><button class="sec" id="stdr">Leeren</button></div></div>`;
+  m.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{const k=b.dataset.k,i=cyc.indexOf(cur[k]||"");const nx=cyc[(i+1)%cyc.length];if(nx)cur[k]=nx;else delete cur[k];draw()});
+  m.querySelector("#stds").onclick=()=>{try{localStorage.setItem("mw-std-"+me,JSON.stringify(cur))}catch(e){}m.remove();toast("Standardwoche gespeichert");render()};
+  m.querySelector("#stdc").onclick=()=>m.remove();
+  m.querySelector("#stdr").onclick=()=>{Object.keys(cur).forEach(k=>delete cur[k]);draw()};
+ };
+ draw();document.body.appendChild(m);
+ m.onclick=e=>{if(e.target===m)m.remove()};
+}
 async function setClosed(poll,v){
+ if(v&&!(await askConfirm("Möchtest du die Umfrage wirklich schliessen?","Ja, schliessen")))return;
  poll.closed=v;
  try{await db.collection("polls").doc(poll.id).update({closed:v})}catch(e){toast("Speichern nicht möglich")}
  if(v)location.hash="a-"+poll.id;else render();
@@ -712,7 +796,6 @@ const gapList=plan=>{
 function adminCal(poll,byDay,plan){
  const pd={};plan.forEach(x=>(pd[x.s.slice(0,10)]=pd[x.s.slice(0,10)]||[]).push(x.c));
  let h=`<div class="card"><div class="row between" style="margin-bottom:8px"><h2 style="margin:0">Kalender-Übersicht</h2><button class="sec sm ${aPlanOnly?"on":""}" id="aplan">${aPlanOnly?"✓ Nur geplante Proben":"Nur geplante Proben"}</button></div><div class="lgs" style="margin-bottom:10px">${Object.keys(CATS).map(c=>`<span class="lg"><i class="dot" style="${dotSt(c,1)}"></i>${esc(c)}</span>`).join("")}</div>
- <p class="mu" style="margin:0 0 10px;${aPlanOnly?"display:none":""}">Ausgefüllter Punkt = passt, Ring = evtl. (Fragezeichen). Ein gefärbter Tag ist als Probe geplant (in der Farbe der Kategorie, bei zwei Kategorien geteilt).</p>
  <div class="split"><div><div id="anav" class="row between" style="max-width:420px;margin-bottom:6px"><button class="sec sm" id="apm">‹</button><b>${esc(monthName(aY,aM))}</b><button class="sec sm" id="anm">›</button></div>`;
  h+=monthGrid(aY,aM,(d,i)=>{
   const sl=byDay[d];if(!sl)return `<button class="cd big" disabled ${aPlanOnly?`style="border-color:transparent;background:transparent;opacity:1;color:var(--tx)"`:""}>${i}</button>`;
@@ -741,7 +824,7 @@ function renderAdmin(app,poll){
  const nFin=MEMBERS.filter(m=>isFin(poll.id,m)).length;
  const plan=poll.plan||[];
  let h=`<div class="row between" style="margin-bottom:12px"><span class="row"><button class="sec sm" id="back">‹ Alle Umfragen</button><button class="sec sm" id="topoll">Zur Abstimmung</button></span>
- <span class="row">${plan.length?`<button class="sm" id="pdf">📄 PDF exportieren</button><button class="sm" id="ics">📅 Kalender (.ics)</button>`:""}<button class="${poll.closed?"sec sm":"sm"}" id="close">${poll.closed?"Umfrage wieder öffnen":"Umfrage abschliessen"}</button><button class="sec sm" id="del" style="color:var(--no);border-color:var(--no)">🗑 Löschen</button></span></div>`;
+ <span class="row"><button class="sec sm" id="nextround">🔁 Nächste Runde</button>${plan.length?`<button class="sm" id="pdf">📄 PDF exportieren</button><button class="sm" id="ics">📅 Kalender (.ics)</button>`:""}<button class="${poll.closed?"sec sm":"sm"}" id="close">${poll.closed?"Umfrage wieder öffnen":"Umfrage abschliessen"}</button><button class="sec sm" id="del" style="color:var(--no);border-color:var(--no)">🗑 Löschen</button></span></div>`;
  h+=`<div class="card"><div class="row between"><h2 style="margin:0">Auswertung · ${esc(poll.title)}</h2><span class="tag">${poll.closed?"abgeschlossen":"läuft noch"}</span></div>
  <div class="stats"><div class="stat"><b>${poll.slots.length}</b><span class="mu">Slots</span></div><div class="stat"><b>${nFin}/${MEMBERS.length}</b><span class="mu">fertig</span></div><div class="stat"><b>${plan.length}</b><span class="mu">Proben geplant</span></div></div>${statusChips(poll.id)}${nFin===MEMBERS.length?`<div class="info" style="margin-top:10px">🎉 Alle ${MEMBERS.length} haben ausgefüllt!</div>`:""}</div>`;
  h+=genCard(poll);
@@ -770,6 +853,7 @@ function renderAdmin(app,poll){
  $("#topoll").onclick=()=>location.hash="p-"+poll.id;
  const ot=$("#ovtog");if(ot)ot.onclick=()=>{ovOpen=!ovOpen;render()};
  $("#close").onclick=()=>setClosed(poll,!poll.closed);
+ $("#nextround").onclick=()=>nextRound(poll);
  const pb=$("#pdf");if(pb)pb.onclick=()=>exportPdf(poll);
  const ib=$("#ics");if(ib)ib.onclick=()=>exportIcs(poll);
  app.querySelectorAll(".pn").forEach(e=>{e.onchange=()=>setPlanNote(poll,e.dataset.pn,e.value);e.onkeydown=ev=>{if(ev.key==="Enter")sendPlanNote(poll,e.dataset.pn)}});
@@ -810,7 +894,7 @@ async function init(){
  db.collection("votes").onSnapshot(s=>{
   const nv={},nf={},nn={};
   s.docs.forEach(d=>{const x=d.data();if(!x||!x.pollId)return;(nv[x.pollId]=nv[x.pollId]||{})[x.member]=x.answers||{};(nf[x.pollId]=nf[x.pollId]||{})[x.member]=!!x.done;(nn[x.pollId]=nn[x.pollId]||{})[x.member]=x.notes||{}});
-  votes=nv;fin=nf;notes=nn;render();
+  votes=nv;fin=nf;notes=nn;votesReady=true;render();
  },()=>{});
 }
 bindGlobals();
