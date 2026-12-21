@@ -282,10 +282,11 @@ function renderList(app){
  if(!polls.length)h+=`<p class="mu">Noch keine Umfragen.${admin?"":" Der Admin legt sie an."}</p>`;
  polls.slice().sort((a,b)=>b.createdAt-a.createdAt).forEach(p=>{
   const n=MEMBERS.filter(m=>isFin(p.id,m)).length;
-  h+=`<div class="card pl" data-id="${esc(p.id)}" data-closed="${p.closed?1:0}"><div><b>${esc(p.title)}</b> ${p.closed?`<span class="tag">abgeschlossen</span>`:""}${n===MEMBERS.length?` <span class="tag">alle fertig ✓</span>`:""}<br><span class="mu">${p.slots.length} Slots · ${n}/${MEMBERS.length} fertig${(p.plan||[]).length?` · ${p.plan.length} Proben geplant`:""}</span></div><span class="row" style="flex-wrap:nowrap">${admin?`<button class="sec sm" data-del="${esc(p.id)}" title="Umfrage löschen">🗑</button>`:""}<span>›</span></span></div>`;
+  h+=`<div class="card pl" data-id="${esc(p.id)}" data-closed="${p.closed?1:0}"><div><b>${esc(p.title)}</b> ${p.closed?`<span class="tag">abgeschlossen</span>`:""}${n===MEMBERS.length?` <span class="tag">alle fertig ✓</span>`:""}<br><span class="mu">${p.slots.length} Slots · ${n}/${MEMBERS.length} fertig${(p.plan||[]).length?` · ${p.plan.length} Proben geplant`:""}</span></div><span class="row" style="flex-wrap:nowrap">${admin?`<button class="sec sm" data-next="${esc(p.id)}" title="Neue Umfrage mit den Zeiten dieser Umfrage">🔁 Nächste Runde</button><button class="sec sm" data-del="${esc(p.id)}" title="Umfrage löschen">🗑</button>`:""}<span>›</span></span></div>`;
  });
  app.innerHTML=h;
  app.querySelectorAll(".pl").forEach(e=>e.onclick=()=>location.hash=(admin&&e.dataset.closed==="1"?"a-":"p-")+e.dataset.id);
+ app.querySelectorAll("[data-next]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const q=polls.find(x=>x.id===b.dataset.next);if(q)nextRound(q)});
  app.querySelectorAll("[data-del]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();if(b.dataset.ask){const q=polls.find(x=>x.id===b.dataset.del);if(q)deletePoll(q)}else{b.dataset.ask=1;b.textContent="Wirklich löschen?"}});
  if(admin){$("#bk").onclick=backupAll;$("#rs").onclick=()=>$("#rsf").click();$("#rsf").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)restoreFile(f)};renderCreate()}
 }
@@ -452,11 +453,6 @@ function renderPoll(app,poll){
  <div class="row" style="margin-bottom:8px"><label style="margin:0;color:var(--tx)">Ich bin</label><select id="me"><option value="">– wählen –</option>${MEMBERS.map(m=>`<option ${m===me?"selected":""}>${esc(m)}</option>`).join("")}</select></div>`;
  if(!me)h+=`<div class="warn">Wähle deinen Namen, um abzustimmen.</div>`;
  h+=`<p class="mu" style="margin:0 0 8px">✓ kann · ~ falls erforderlich · ? vielleicht · ✕ kann nicht</p>`;
- if(me&&!poll.closed){
-  h+=`<div class="row" style="margin-bottom:8px"><button class="sec sm" id="stdedit">📅 Meine Standardwoche</button>${hasStd(me)?`<button class="sec sm" id="stdapply">Standardwoche eintragen</button>`:""}</div>`;
-  const fk="mw-stdapp-"+poll.id+"-"+me;let seen=false;try{seen=!!localStorage.getItem(fk)}catch(e){}
-  if(votesReady&&hasStd(me)&&!seen&&!Object.keys((votes[poll.id]||{})[me]||{}).length){try{localStorage.setItem(fk,"1")}catch(e){}setTimeout(()=>{if(applyStd(poll,true))toast("Deine Standardwoche wurde eingetragen. Bitte kurz prüfen.")},0)}
- }
 const un=me?poll.slots.filter(x=>!ans(poll.id,me,x)).length:0;
  let box="";
  if(me&&!poll.closed){
@@ -485,7 +481,6 @@ const un=me?poll.slots.filter(x=>!ans(poll.id,me,x)).length:0;
  h+=`</div>`;
  app.innerHTML=h;
  $("#back").onclick=()=>location.hash="";
- const se=$("#stdedit");if(se)se.onclick=stdEditor;const sa=$("#stdapply");if(sa)sa.onclick=()=>{const n=applyStd(poll);if(n)toast(n+" Felder aus deiner Standardwoche eingetragen")};
  $("#me").onchange=e=>{me=e.target.value;try{localStorage.setItem("mw-me",me)}catch(x){}render()};
  const gn=$("#gn");if(gn){gn.oninput=()=>{gnDraft[poll.id]=gn.value};gn.onchange=()=>{setGen(poll,gn.value);delete gnDraft[poll.id]};$("#gnsave").onclick=()=>{setGen(poll,gn.value);delete gnDraft[poll.id];gnOpen[poll.id]=false;toast("Kommentar gespeichert");render()};$("#gnclose").onclick=()=>{gnOpen[poll.id]=false;delete gnDraft[poll.id];render()}}
  const go=$("#gnopen");if(go)go.onclick=()=>{gnOpen[poll.id]=true;render();const e=$("#gn");if(e)e.focus()}
@@ -709,31 +704,6 @@ function nextRound(poll){
  setTimeout(()=>{const c=$("#create");if(c)c.scrollIntoView({behavior:"smooth",block:"start"})},50);
  toast("Zeiten übernommen. Wähle die neuen Tage.");
 }
-const getStd=m=>{try{return JSON.parse(localStorage.getItem("mw-std-"+m)||"{}")}catch(e){return{}}};
-const hasStd=m=>!!m&&Object.keys(getStd(m)).length>0;
-const stdKey=x=>new Date(x.slice(0,10)+"T12:00").getDay()+"-"+(x.slice(11,16)<"17:00"?"A":"E");
-function applyStd(poll,silent){
- if(!me||poll.closed)return 0;
- const t=getStd(me),a=Object.assign({},(votes[poll.id]||{})[me]||{});let n=0;
- poll.slots.forEach(x=>{const v=t[stdKey(x)];if(v&&!a[x]){a[x]=v;n++}});
- if(!n){if(!silent)toast("Nichts einzutragen: alles ist schon beantwortet");return 0}
- votes[poll.id]=Object.assign({},votes[poll.id],{[me]:a});render();saveVote(poll);
- return n;
-}
-function stdEditor(){
- const old=document.getElementById("stdm");if(old)old.remove();
- const cur=Object.assign({},getStd(me)),order=[1,2,3,4,5,6,0],names=["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"],cyc=["","y","f","m","n"];
- const m=document.createElement("div");m.className="mo";m.id="stdm";
- const draw=()=>{
-  m.innerHTML=`<div><h2 style="margin-top:0">Meine Standardwoche</h2><div class="mu" style="margin-bottom:8px">Tippe ein Feld mehrmals: leer, ✓, ~, ?, ✕. Neue Umfragen füllen sich damit vor. Du korrigierst nur Ausnahmen. Gespeichert wird auf diesem Gerät.</div><table style="width:100%;border-collapse:collapse"><tr><th></th><th>Nachmittag</th><th>Abend</th></tr>${order.map((w,i)=>`<tr><td style="padding:4px 6px 4px 0">${names[i]}</td>${["A","E"].map(p=>{const v=cur[w+"-"+p]||"";return `<td style="padding:3px"><button class="vb ${v} ${v?"on":""}" data-k="${w}-${p}" style="width:100%">${v?SYM[v]:"–"}</button></td>`}).join("")}</tr>`).join("")}</table><div class="row" style="gap:8px;margin-top:12px"><button id="stds">Speichern</button><button class="sec" id="stdc">Abbrechen</button><button class="sec" id="stdr">Leeren</button></div></div>`;
-  m.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{const k=b.dataset.k,i=cyc.indexOf(cur[k]||"");const nx=cyc[(i+1)%cyc.length];if(nx)cur[k]=nx;else delete cur[k];draw()});
-  m.querySelector("#stds").onclick=()=>{try{localStorage.setItem("mw-std-"+me,JSON.stringify(cur))}catch(e){}m.remove();toast("Standardwoche gespeichert");render()};
-  m.querySelector("#stdc").onclick=()=>m.remove();
-  m.querySelector("#stdr").onclick=()=>{Object.keys(cur).forEach(k=>delete cur[k]);draw()};
- };
- draw();document.body.appendChild(m);
- m.onclick=e=>{if(e.target===m)m.remove()};
-}
 async function setClosed(poll,v){
  if(v&&!(await askConfirm("Möchtest du die Umfrage wirklich schliessen?","Ja, schliessen")))return;
  poll.closed=v;
@@ -824,7 +794,7 @@ function renderAdmin(app,poll){
  const nFin=MEMBERS.filter(m=>isFin(poll.id,m)).length;
  const plan=poll.plan||[];
  let h=`<div class="row between" style="margin-bottom:12px"><span class="row"><button class="sec sm" id="back">‹ Alle Umfragen</button><button class="sec sm" id="topoll">Zur Abstimmung</button></span>
- <span class="row"><button class="sec sm" id="nextround">🔁 Nächste Runde</button>${plan.length?`<button class="sm" id="pdf">📄 PDF exportieren</button><button class="sm" id="ics">📅 Kalender (.ics)</button>`:""}<button class="${poll.closed?"sec sm":"sm"}" id="close">${poll.closed?"Umfrage wieder öffnen":"Umfrage abschliessen"}</button><button class="sec sm" id="del" style="color:var(--no);border-color:var(--no)">🗑 Löschen</button></span></div>`;
+ <span class="row">${plan.length?`<button class="sm" id="pdf">📄 PDF exportieren</button><button class="sm" id="ics">📅 Kalender (.ics)</button>`:""}<button class="${poll.closed?"sec sm":"sm"}" id="close">${poll.closed?"Umfrage wieder öffnen":"Umfrage abschliessen"}</button><button class="sec sm" id="del" style="color:var(--no);border-color:var(--no)">🗑 Löschen</button></span></div>`;
  h+=`<div class="card"><div class="row between"><h2 style="margin:0">Auswertung · ${esc(poll.title)}</h2><span class="tag">${poll.closed?"abgeschlossen":"läuft noch"}</span></div>
  <div class="stats"><div class="stat"><b>${poll.slots.length}</b><span class="mu">Slots</span></div><div class="stat"><b>${nFin}/${MEMBERS.length}</b><span class="mu">fertig</span></div><div class="stat"><b>${plan.length}</b><span class="mu">Proben geplant</span></div></div>${statusChips(poll.id)}${nFin===MEMBERS.length?`<div class="info" style="margin-top:10px">🎉 Alle ${MEMBERS.length} haben ausgefüllt!</div>`:""}</div>`;
  h+=genCard(poll);
@@ -853,7 +823,6 @@ function renderAdmin(app,poll){
  $("#topoll").onclick=()=>location.hash="p-"+poll.id;
  const ot=$("#ovtog");if(ot)ot.onclick=()=>{ovOpen=!ovOpen;render()};
  $("#close").onclick=()=>setClosed(poll,!poll.closed);
- $("#nextround").onclick=()=>nextRound(poll);
  const pb=$("#pdf");if(pb)pb.onclick=()=>exportPdf(poll);
  const ib=$("#ics");if(ib)ib.onclick=()=>exportIcs(poll);
  app.querySelectorAll(".pn").forEach(e=>{e.onchange=()=>setPlanNote(poll,e.dataset.pn,e.value);e.onkeydown=ev=>{if(ev.key==="Enter")sendPlanNote(poll,e.dataset.pn)}});
